@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+:root {
+  --fondo: #f5f6f8;
+  --superficie: #ffffff;
+  --texto: #14181f;
+  --texto-suave: #5b6472;
+  --borde: #e2e5ea;
+  --marca: #0f6e66;
+  --marca-hover: #0b5a53;
+  --marca-suave: #e3f2f0;
+  --peligro: #b42318;
+  --peligro-suave: #fdecea;
+  --aviso: #8a5a00;
+  --aviso-suave: #fff4d6;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: #0e1116;
+    --superficie: #161b22;
+    --texto: #e6e9ee;
+    --texto-suave: #9aa4b2;
+    --borde: #2a313c;
+    --marca: #2bb3a5;
+    --marca-hover: #44c7b9;
+    --marca-suave: #12302d;
+    --peligro: #f97066;
+    --peligro-suave: #3a1714;
+    --aviso: #f5c451;
+    --aviso-suave: #33290f;
+  }
+}
+
+@theme inline {
+  --color-fondo: var(--fondo);
+  --color-superficie: var(--superficie);
+  --color-texto: var(--texto);
+  --color-texto-suave: var(--texto-suave);
+  --color-borde: var(--borde);
+  --color-marca: var(--marca);
+  --color-marca-hover: var(--marca-hover);
+  --color-marca-suave: var(--marca-suave);
+  --color-peligro: var(--peligro);
+  --color-peligro-suave: var(--peligro-suave);
+  --color-aviso: var(--aviso);
+  --color-aviso-suave: var(--aviso-suave);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--fondo);
+  color: var(--texto);
+}
