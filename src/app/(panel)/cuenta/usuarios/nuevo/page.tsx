@@ -14,7 +14,7 @@ export default function PaginaNuevoUsuario() {
         ← Usuarios
       </Link>
       <EncabezadoPagina titulo="Nuevo usuario" />
-      <Suspense fallback={<Cargando />}>
+      <Suspense fallback={<Cargando forma="formulario" />}>
         <Formulario />
       </Suspense>
     </div>

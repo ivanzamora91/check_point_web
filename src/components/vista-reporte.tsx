@@ -89,7 +89,7 @@ export function VistaReporte({
         {aplica("incidencia_tipo") && <Filtro etiqueta="Tipo" nombre="incidencia_tipo" opciones={TIPOS_INCIDENCIA} valor={filtros.incidencia_tipo ?? ""} />}
         {aplica("incidencia_estatus") && <Filtro etiqueta="Estado" nombre="incidencia_estatus" opciones={ESTADOS_INCIDENCIA} valor={filtros.incidencia_estatus ?? ""} />}
         {filtros.empleado_id && <input type="hidden" name="empleado_id" value={filtros.empleado_id} />}
-        <button type="submit" className="h-9 rounded-md bg-marca px-3.5 font-medium text-white hover:bg-marca-hover">
+        <button type="submit" className="h-9 rounded-md bg-marca px-3.5 font-medium text-sobre-marca hover:bg-marca-hover">
           Consultar
         </button>
         <span className="ml-auto flex gap-2">

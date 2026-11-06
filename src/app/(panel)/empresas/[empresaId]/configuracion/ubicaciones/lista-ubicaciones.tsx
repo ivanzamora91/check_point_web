@@ -5,7 +5,7 @@ import { eliminarUbicacion } from "@/app/acciones/configuracion";
 import { BotonEliminar } from "@/components/boton-eliminar";
 import { AlertaExito } from "@/components/formulario";
 import { Modal } from "@/components/modal";
-import { Insignia, Tarjeta, Vacio } from "@/components/ui";
+import { BarraLista, IconoFila, Insignia, Tarjeta, Vacio } from "@/components/ui";
 import type { Ubicacion } from "@/lib/tipos";
 import { FormularioUbicacion, MapaUbicacion } from "./formulario-ubicacion";
 
@@ -37,19 +37,21 @@ export function ListaUbicaciones({
     <div className="space-y-4">
       {aviso && <AlertaExito>{aviso}</AlertaExito>}
 
-      {gestionar && !agregando && (
-        <button
-          type="button"
-          onClick={() => {
-            setAgregando(true);
-            setEditando(null);
-            setAviso(null);
-          }}
-          className="h-9 rounded-md bg-marca px-3.5 text-sm font-medium text-white hover:bg-marca-hover"
-        >
-          Agregar ubicación
-        </button>
-      )}
+      <BarraLista total={ubicaciones.length} singular="ubicación" plural="ubicaciones">
+        {gestionar && (
+          <button
+            type="button"
+            onClick={() => {
+              setAgregando(true);
+              setEditando(null);
+              setAviso(null);
+            }}
+            className="h-9 rounded-lg bg-marca px-3.5 text-sm font-medium text-sobre-marca hover:bg-marca-hover"
+          >
+            Agregar ubicación
+          </button>
+        )}
+      </BarraLista>
 
       <Modal abierto={agregando} alCerrar={() => setAgregando(false)} titulo="Nueva ubicación" ancho="lg">
         <FormularioUbicacion empresaId={empresaId} alGuardar={alAgregar} alCancelar={() => setAgregando(false)} />
@@ -67,15 +69,18 @@ export function ListaUbicaciones({
             {ubicaciones.map((u) => (
                 <li key={u.id} className="px-5 py-3">
                   <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className={`flex items-center gap-2 text-sm font-medium ${u.activo ? "" : "text-texto-suave"}`}>
-                        {u.nombre}
-                        {!u.activo && <Insignia>Inactiva</Insignia>}
-                      </p>
-                      <p className="text-xs text-texto-suave">
-                        {u.direccion ? `${u.direccion} · ` : ""}
-                        {u.latitud.toFixed(5)}, {u.longitud.toFixed(5)} · radio {u.radio_metro} m
-                      </p>
+                    <div className="flex min-w-0 items-center gap-3">
+                      <IconoFila nombre="ubicacion" apagado={!u.activo} />
+                      <div className="min-w-0">
+                        <p className={`flex items-center gap-2 text-sm font-medium ${u.activo ? "" : "text-texto-suave"}`}>
+                          {u.nombre}
+                          {!u.activo && <Insignia>Inactiva</Insignia>}
+                        </p>
+                        <p className="text-xs text-texto-suave">
+                          {u.direccion ? `${u.direccion} · ` : ""}
+                          {u.latitud.toFixed(5)}, {u.longitud.toFixed(5)} · radio {u.radio_metro} m
+                        </p>
+                      </div>
                     </div>
                     <span className="inline-flex items-start gap-1">
                       <button

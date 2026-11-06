@@ -2,11 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { BotonModal } from "@/components/modal";
-import { Cargando, Dato, Insignia, InsigniaEstatus, Tarjeta, Vacio } from "@/components/ui";
+import { Cargando, Dato, EnlaceBoton, Insignia, InsigniaEstatus, Tarjeta, Vacio } from "@/components/ui";
+import { obtenerUsuarioActual } from "@/lib/autenticacion";
 import { consultarApi } from "@/lib/consultas";
-import { ETIQUETA_PERIODO, describirVencimiento, formatearFecha } from "@/lib/formato";
-import type { Cuenta, Plan, UsoCuenta } from "@/lib/tipos";
+import { ETIQUETA_PERIODO, describirVencimiento, formatearFecha, formatearFechaHora, formatearHora } from "@/lib/formato";
+import type { Cuenta, Plan, SesionSoporte, UsoCuenta } from "@/lib/tipos";
 import { BotonRestablecer, FormularioDatosCuenta, FormularioEstatus, FormularioRenovacion } from "./acciones-cuenta";
+import { cerrarSoporte } from "@/app/acciones/soporte";
+import { FormularioSoporte } from "./soporte-cuenta";
 
 export const metadata: Metadata = { title: "Cuenta" };
 
@@ -22,7 +25,7 @@ export default function PaginaCuenta(props: PageProps<"/sistema/cuentas/[id]">) 
       <Link href="/sistema/cuentas" className="mb-3 inline-block text-sm text-texto-suave hover:text-marca">
         ← Cuentas
       </Link>
-      <Suspense fallback={<Cargando />}>
+      <Suspense fallback={<Cargando forma="detalle" encabezado />}>
         <Detalle params={props.params} />
       </Suspense>
     </div>
@@ -32,10 +35,13 @@ export default function PaginaCuenta(props: PageProps<"/sistema/cuentas/[id]">) 
 async function Detalle({ params }: { params: PageProps<"/sistema/cuentas/[id]">["params"] }) {
   const { id } = await params;
 
-  const [{ data: cuenta, plan_vigente: plan, uso }, { data: planes }] = await Promise.all([
+  const [{ data: cuenta, plan_vigente: plan, uso }, { data: planes }, { data: sesiones }, usuario] = await Promise.all([
     consultarApi<DetalleCuenta>(`/sistema/cuentas/${Number(id)}`),
     consultarApi<{ data: Plan[] }>("/sistema/planes"),
+    consultarApi<{ data: SesionSoporte[] }>(`/sistema/cuentas/${Number(id)}/soporte`),
+    obtenerUsuarioActual(),
   ]);
+  const soporteAqui = usuario.soporte?.cuenta.id === cuenta.id;
 
   const vigencia = cuenta.vigencia;
 
@@ -87,7 +93,7 @@ async function Detalle({ params }: { params: PageProps<"/sistema/cuentas/[id]">[
                         {suscripcion.nota && ` · ${suscripcion.nota}`}
                       </p>
                     </div>
-                    <Insignia clase={suscripcion.periodo === "en_curso" ? "bg-marca-suave text-marca" : undefined}>
+                    <Insignia clase={suscripcion.periodo === "en_curso" ? "bg-exito-suave text-exito" : undefined}>
                       {ETIQUETA_PERIODO[suscripcion.periodo]}
                     </Insignia>
                   </li>
@@ -128,12 +134,69 @@ async function Detalle({ params }: { params: PageProps<"/sistema/cuentas/[id]">[
             )}
           </Tarjeta>
 
+          <Tarjeta titulo="Sesiones de soporte" sinRelleno>
+            {sesiones.length === 0 ? (
+              <Vacio>Nadie ha entrado en modo soporte a esta cuenta.</Vacio>
+            ) : (
+              <ul className="divide-y divide-borde">
+                {sesiones.map((s) => (
+                  <li key={s.id} className="space-y-0.5 px-5 py-3 text-sm">
+                    <p className="flex flex-wrap items-center gap-2">
+                      <span className="font-medium">{s.usuario ?? "—"}</span>
+                      <span className="text-xs text-texto-suave">
+                        {formatearFechaHora(s.fecha_inicio)} – {formatearFechaHora(s.fecha_cierre ?? s.fecha_vencimiento)}
+                      </span>
+                      {s.vigente && <Insignia clase="bg-marca-suave text-marca">En curso</Insignia>}
+                    </p>
+                    <p className="text-xs text-texto-suave">
+                      {s.motivo} · {s.consultas} {s.consultas === 1 ? "consulta" : "consultas"}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Tarjeta>
+
           <BotonModal etiqueta="Editar datos del cliente" titulo="Datos del cliente" descripcion={cuenta.nombre} variante="secundario">
             <FormularioDatosCuenta cuenta={cuenta} />
           </BotonModal>
         </div>
 
         <div className="space-y-6">
+          <Tarjeta titulo="Modo soporte">
+            <p className="mb-4 text-sm leading-relaxed text-texto-suave">
+              Consulte las empresas de esta cuenta para atender un reporte, en sólo lectura y por tiempo limitado. Queda en la
+              auditoría de la plataforma; el cliente no lo ve en su bitácora.
+            </p>
+            {soporteAqui && usuario.soporte ? (
+              <div className="space-y-3">
+                <p className="rounded-lg bg-marca-suave px-3 py-2 text-sm text-marca">
+                  Su sesión sigue abierta; termina a las {formatearHora(usuario.soporte.fecha_vencimiento)}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {cuenta.empresas?.[0] && (
+                    <EnlaceBoton href={`/empresas/${cuenta.empresas[0].id}/tablero`}>Continuar en modo soporte</EnlaceBoton>
+                  )}
+                  <form action={cerrarSoporte.bind(null, cuenta.id)}>
+                    <button type="submit" className="h-9 rounded-lg border border-borde bg-superficie px-3.5 text-sm font-medium hover:bg-fondo">
+                      Terminar
+                    </button>
+                  </form>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {usuario.soporte && (
+                  <p className="rounded-lg bg-aviso-suave px-3 py-2 text-sm text-aviso">
+                    Tiene abierta una sesión de soporte en {usuario.soporte.cuenta.nombre}; al entrar aquí se cerrará.
+                  </p>
+                )}
+                <BotonModal etiqueta="Entrar en modo soporte" titulo="Modo soporte" descripcion={cuenta.nombre} variante="principal">
+                  <FormularioSoporte cuentaId={cuenta.id} />
+                </BotonModal>
+              </div>
+            )}
+          </Tarjeta>
           <Tarjeta titulo="Registrar renovación">
             <FormularioRenovacion
               cuentaId={cuenta.id}

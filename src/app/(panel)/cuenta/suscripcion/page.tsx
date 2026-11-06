@@ -15,7 +15,7 @@ export default function PaginaSuscripcion() {
         titulo="Suscripción"
         descripcion="Plan contratado, vigencia y renovaciones. Para renovar o cambiar de plan, contacte a su ejecutivo."
       />
-      <Suspense fallback={<Cargando />}>
+      <Suspense fallback={<Cargando forma="detalle" />}>
         <Contenido />
       </Suspense>
     </div>
@@ -41,7 +41,7 @@ async function Contenido() {
                   </p>
                   <p className="text-xs text-texto-suave">{suscripcion.plan?.nombre}</p>
                 </div>
-                <Insignia clase={suscripcion.periodo === "en_curso" ? "bg-marca-suave text-marca" : undefined}>
+                <Insignia clase={suscripcion.periodo === "en_curso" ? "bg-exito-suave text-exito" : undefined}>
                   {ETIQUETA_PERIODO[suscripcion.periodo]}
                 </Insignia>
               </li>

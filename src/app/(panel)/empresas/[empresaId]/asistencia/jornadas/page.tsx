@@ -89,7 +89,7 @@ async function Contenido({ params, searchParams }: { params: Props["params"]; se
             </label>
           )}
           {valor("estatus") && <input type="hidden" name="estatus" value={valor("estatus")} />}
-          <button type="submit" className="h-9 rounded-md bg-marca px-3.5 font-medium text-white hover:bg-marca-hover">
+          <button type="submit" className="h-9 rounded-md bg-marca px-3.5 font-medium text-sobre-marca hover:bg-marca-hover">
             Ver
           </button>
         </form>

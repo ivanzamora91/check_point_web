@@ -14,7 +14,7 @@ export default function PaginaNuevaCuenta() {
         titulo="Nueva cuenta"
         descripcion="Registre al cliente, su administrador y la primera suscripción. El cobro se gestiona fuera del sistema."
       />
-      <Suspense fallback={<Cargando />}>
+      <Suspense fallback={<Cargando forma="formulario" />}>
         <Formulario />
       </Suspense>
     </div>

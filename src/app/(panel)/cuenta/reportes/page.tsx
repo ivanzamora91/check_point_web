@@ -14,7 +14,7 @@ export default function PaginaReportesCuenta() {
         titulo="Reportes del grupo"
         descripcion="Los mismos reportes, consolidados con todas las empresas de la cuenta (o la que elija)."
       />
-      <Suspense fallback={<Cargando />}>
+      <Suspense fallback={<Cargando forma="tarjetas" />}>
         <Contenido />
       </Suspense>
     </div>

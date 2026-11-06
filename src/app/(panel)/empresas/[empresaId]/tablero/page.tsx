@@ -13,7 +13,7 @@ type Props = PageProps<"/empresas/[empresaId]/tablero">;
 export default function PaginaTablero(props: Props) {
   return (
     <div className="mx-auto max-w-6xl">
-      <Suspense fallback={<Cargando />}>
+      <Suspense fallback={<Cargando forma="tablero" encabezado />}>
         <Contenido params={props.params} />
       </Suspense>
     </div>

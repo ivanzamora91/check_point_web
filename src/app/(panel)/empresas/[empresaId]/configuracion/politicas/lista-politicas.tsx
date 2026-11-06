@@ -1,14 +1,14 @@
 "use client";
 
 import { useCallback, useState, type ReactNode } from "react";
-import { finalizarPolitica } from "@/app/acciones/configuracion";
+import { cancelarCambioPolitica, finalizarPolitica } from "@/app/acciones/configuracion";
 import { BotonEliminar } from "@/components/boton-eliminar";
 import { AlertaExito } from "@/components/formulario";
 import { Modal } from "@/components/modal";
 import { Insignia, Tarjeta } from "@/components/ui";
 import { MODALIDAD_COMIDA, NIVEL_POLITICA, REGLAS_BOOLEANAS } from "@/lib/configuracion";
 import { formatearFecha } from "@/lib/formato";
-import type { Politica, Ubicacion, VersionPolitica } from "@/lib/tipos";
+import type { EstadoFormulario, Politica, Ubicacion, VersionPolitica } from "@/lib/tipos";
 import { FormularioPolitica } from "./formulario-politica";
 
 type Opcion = { valor: string | number; etiqueta: string };
@@ -81,6 +81,8 @@ export function ListaPoliticas({
             setEditando(base.id);
             setAviso(null);
           }}
+          cancelarCambio={cancelarCambioPolitica.bind(null, empresaId, base.id)}
+          alCancelarCambio={() => setAviso("Se canceló el cambio programado; la política actual sigue rigiendo.")}
         />
       )}
 
@@ -100,7 +102,7 @@ export function ListaPoliticas({
               setEditando(null);
               setAviso(null);
             }}
-            className="h-9 rounded-md bg-marca px-3.5 text-sm font-medium text-white hover:bg-marca-hover"
+            className="h-9 rounded-md bg-marca px-3.5 text-sm font-medium text-sobre-marca hover:bg-marca-hover"
           >
             Agregar excepción
           </button>
@@ -149,6 +151,14 @@ export function ListaPoliticas({
             setEditando(p.id);
             setAviso(null);
           }}
+          cancelarCambio={cancelarCambioPolitica.bind(null, empresaId, p.id)}
+          alCancelarCambio={() =>
+            setAviso(
+              p.vigente
+                ? "Se canceló el cambio programado; la excepción actual sigue rigiendo."
+                : `Se canceló la excepción programada de ${p.referencia ?? NIVEL_POLITICA[p.nivel]}.`,
+            )
+          }
           terminar={
             <BotonEliminar
               accion={finalizarPolitica.bind(null, empresaId, p.id)}
@@ -170,6 +180,8 @@ function TarjetaPolitica({
   ubicaciones,
   gestionar,
   alEditar,
+  cancelarCambio,
+  alCancelarCambio,
   terminar,
 }: {
   politica: Politica;
@@ -177,6 +189,8 @@ function TarjetaPolitica({
   ubicaciones: Ubicacion[];
   gestionar: boolean;
   alEditar: () => void;
+  cancelarCambio: () => Promise<EstadoFormulario>;
+  alCancelarCambio: () => void;
   terminar?: ReactNode;
 }) {
   const [historial, setHistorial] = useState(false);
@@ -188,10 +202,12 @@ function TarjetaPolitica({
       acciones={
         gestionar && (
           <span className="inline-flex items-start gap-1">
-            <button type="button" onClick={alEditar} className="rounded px-2 py-1 text-xs font-medium text-marca hover:bg-marca-suave">
-              {politica.programada ? "Editar cambio programado" : "Cambiar"}
-            </button>
-            {terminar}
+            {!politica.programada && (
+              <button type="button" onClick={alEditar} className="rounded px-2 py-1 text-xs font-medium text-marca hover:bg-marca-suave">
+                Cambiar
+              </button>
+            )}
+            {politica.vigente && terminar}
           </span>
         )
       }
@@ -210,7 +226,25 @@ function TarjetaPolitica({
 
           {politica.programada && (
             <div className="rounded-md bg-aviso-suave px-3 py-2">
-              <p className="mb-1.5 text-xs font-medium text-aviso">Cambio programado desde {formatearFecha(politica.programada.fecha_inicio_vigencia)}</p>
+              <div className="mb-1.5 flex flex-wrap items-start justify-between gap-2">
+                <p className="pt-1 text-xs font-medium text-aviso">
+                  {vigente ? "Cambio programado" : "Empieza a regir"} desde {formatearFecha(politica.programada.fecha_inicio_vigencia)}
+                </p>
+                {gestionar && (
+                  <span className="inline-flex items-start gap-1">
+                    <button type="button" onClick={alEditar} className="rounded px-2 py-1 text-xs font-medium text-marca hover:bg-marca-suave">
+                      Editar
+                    </button>
+                    <BotonEliminar
+                      accion={cancelarCambio}
+                      etiqueta={vigente ? "Cancelar cambio" : "Cancelar excepción"}
+                      pregunta={vigente ? "¿Cancelar? Seguirá la versión actual." : "¿Cancelar la excepción?"}
+                      confirmar="Sí, cancelar"
+                      alTerminar={alCancelarCambio}
+                    />
+                  </span>
+                )}
+              </div>
               <Etiquetas partes={resumen(politica.programada, ubicaciones)} />
             </div>
           )}

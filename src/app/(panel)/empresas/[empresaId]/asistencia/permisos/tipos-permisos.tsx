@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { guardarTipoPermiso } from "@/app/acciones/asistencia";
 import { AlertaError, BotonEnvio, Campo, Casilla } from "@/components/formulario";
 import { Modal, useCerrarAlGuardar } from "@/components/modal";
+import { Icono } from "@/components/iconos";
 import { Insignia } from "@/components/ui";
 import { crearCampos } from "@/lib/campos";
 import type { TipoPermiso } from "@/lib/tipos";
@@ -30,7 +31,12 @@ export function TiposPermisos({ empresaId, tipos }: { empresaId: number; tipos: 
           </li>
         ))}
       </ul>
-      <button type="button" onClick={() => setEditando("nuevo")} className="text-xs font-medium text-marca hover:underline">
+      <button
+        type="button"
+        onClick={() => setEditando("nuevo")}
+        className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-borde py-2.5 text-sm font-medium text-marca transition hover:border-marca hover:bg-marca-suave"
+      >
+        <Icono nombre="mas" className="size-4" />
         Agregar tipo de permiso
       </button>
 

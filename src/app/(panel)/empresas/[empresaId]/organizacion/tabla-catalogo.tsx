@@ -4,7 +4,7 @@ import { startTransition, useActionState, useCallback, useState } from "react";
 import { eliminarCatalogo } from "@/app/acciones/empresa";
 import { AlertaExito } from "@/components/formulario";
 import { Modal } from "@/components/modal";
-import { Insignia, Tarjeta, Vacio } from "@/components/ui";
+import { BarraLista, IconoFila, Insignia, Tarjeta, Vacio } from "@/components/ui";
 import type { Catalogo, TipoCatalogo } from "@/lib/tipos";
 import { FormularioCatalogo, SINGULAR } from "./formulario-catalogo";
 
@@ -13,11 +13,14 @@ interface Props {
   tipo: TipoCatalogo;
   registros: Catalogo[];
   divisiones: Catalogo[];
+  jefes?: { valor: string | number; etiqueta: string }[];
   gestionar: boolean;
 }
 
 /** Catálogo con agregar, editar en línea y eliminar (la API impide eliminar lo que usan empleados). */
-export function TablaCatalogo({ empresaId, tipo, registros, divisiones, gestionar }: Props) {
+const ICONO = { divisiones: "empresas", departamentos: "organizacion", puestos: "puesto" } as const;
+
+export function TablaCatalogo({ empresaId, tipo, registros, divisiones, jefes, gestionar }: Props) {
   const [agregando, setAgregando] = useState(false);
   const [editando, setEditando] = useState<number | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -38,25 +41,28 @@ export function TablaCatalogo({ empresaId, tipo, registros, divisiones, gestiona
     <div className="space-y-4">
       {aviso && <AlertaExito>{aviso}</AlertaExito>}
 
-      {gestionar && !agregando && (
-        <button
-          type="button"
-          onClick={() => {
-            setAgregando(true);
-            setEditando(null);
-            setAviso(null);
-          }}
-          className="h-9 rounded-md bg-marca px-3.5 text-sm font-medium text-white hover:bg-marca-hover"
-        >
-          Agregar {SINGULAR[tipo]}
-        </button>
-      )}
+      <BarraLista total={registros.length} singular={SINGULAR[tipo]} plural={tipo}>
+        {gestionar && (
+          <button
+            type="button"
+            onClick={() => {
+              setAgregando(true);
+              setEditando(null);
+              setAviso(null);
+            }}
+            className="h-9 rounded-lg bg-marca px-3.5 text-sm font-medium text-sobre-marca hover:bg-marca-hover"
+          >
+            Agregar {SINGULAR[tipo]}
+          </button>
+        )}
+      </BarraLista>
 
       <Modal abierto={agregando} alCerrar={() => setAgregando(false)} titulo={`Nuevo ${SINGULAR[tipo]}`}>
         <FormularioCatalogo
           empresaId={empresaId}
           tipo={tipo}
           divisiones={divisiones}
+          jefes={jefes}
           alGuardar={alAgregar}
           alCancelar={() => setAgregando(false)}
         />
@@ -69,6 +75,7 @@ export function TablaCatalogo({ empresaId, tipo, registros, divisiones, gestiona
             tipo={tipo}
             registro={enEdicion}
             divisiones={divisiones}
+            jefes={jefes}
             alGuardar={alEditar}
             alCancelar={() => setEditando(null)}
           />
@@ -77,15 +84,16 @@ export function TablaCatalogo({ empresaId, tipo, registros, divisiones, gestiona
 
       <Tarjeta sinRelleno>
         {registros.length === 0 ? (
-          <Vacio>Aún no hay registros.</Vacio>
+          <Vacio>Aún no hay {tipo}. {gestionar ? `Agregue el primero con "Agregar ${SINGULAR[tipo]}".` : ""}</Vacio>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="border-b border-borde text-left text-xs text-texto-suave">
                 <tr>
                   <th className="px-5 py-2.5 font-medium">Nombre</th>
-                  <th className="px-3 py-2.5 font-medium">Clave</th>
-                  {conDivision && <th className="px-3 py-2.5 font-medium">División</th>}
+                  <th className="hidden px-3 py-2.5 font-medium sm:table-cell">Clave</th>
+                  {conDivision && <th className="hidden px-3 py-2.5 font-medium md:table-cell">División</th>}
+                  {conDivision && <th className="hidden px-3 py-2.5 font-medium lg:table-cell">Jefe</th>}
                   <th className="px-3 py-2.5 text-right font-medium">Empleados</th>
                   <th className="px-3 py-2.5 font-medium">Estatus</th>
                   <th className="px-5 py-2.5 text-right font-medium">{gestionar ? "Acciones" : ""}</th>
@@ -150,12 +158,29 @@ function Fila({
   return (
     <>
       <tr className="hover:bg-fondo">
-        <td className={`px-5 py-2.5 ${registro.activo ? "" : "text-texto-suave"}`}>{registro.nombre}</td>
-        <td className="px-3 py-2.5 font-mono text-xs text-texto-suave">{registro.clave ?? "—"}</td>
-        {conDivision && <td className="px-3 py-2.5">{registro.division?.nombre ?? "—"}</td>}
+        <td className="px-5 py-2.5">
+          <span className="flex items-center gap-3">
+            <IconoFila nombre={ICONO[tipo]} apagado={!registro.activo} />
+            <span className={`font-medium ${registro.activo ? "" : "text-texto-suave"}`}>{registro.nombre}</span>
+          </span>
+        </td>
+        <td className="hidden px-3 py-2.5 font-mono text-xs text-texto-suave sm:table-cell">{registro.clave ?? "—"}</td>
+        {conDivision && <td className="hidden px-3 py-2.5 md:table-cell">{registro.division?.nombre ?? "—"}</td>}
+        {conDivision && (
+          <td className="hidden px-3 py-2.5 lg:table-cell">
+            {registro.jefe ? (
+              <>
+                {registro.jefe.nombre}
+                {!registro.jefe.tiene_usuario && <span className="block text-xs text-aviso">Sin usuario: no puede aprobar</span>}
+              </>
+            ) : (
+              "—"
+            )}
+          </td>
+        )}
         <td className="px-3 py-2.5 text-right tabular-nums">{empleados}</td>
         <td className="px-3 py-2.5">
-          {registro.activo ? <Insignia clase="bg-marca-suave text-marca">Activo</Insignia> : <Insignia>Inactivo</Insignia>}
+          {registro.activo ? <Insignia clase="bg-exito-suave text-exito">Activo</Insignia> : <Insignia>Inactivo</Insignia>}
         </td>
         <td className="whitespace-nowrap px-5 py-2.5 text-right">
           {gestionar &&

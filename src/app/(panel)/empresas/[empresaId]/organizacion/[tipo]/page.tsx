@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Cargando, EncabezadoPagina } from "@/components/ui";
 import { obtenerUsuarioActual } from "@/lib/autenticacion";
-import { cargarCatalogos } from "@/lib/catalogos";
+import { cargarCatalogos, cargarOpcionesEmpleados, opcionesJefe } from "@/lib/catalogos";
 import { puede } from "@/lib/permisos";
 import type { TipoCatalogo } from "@/lib/tipos";
 import { TablaCatalogo } from "../tabla-catalogo";
@@ -19,7 +19,7 @@ const PAGINAS: Record<TipoCatalogo, { titulo: string; descripcion: string }> = {
   },
   departamentos: {
     titulo: "Departamentos",
-    descripcion: "Áreas de trabajo de los empleados.",
+    descripcion: "Áreas de trabajo de los empleados. Su jefe aprueba las vacaciones de quien no tenga un jefe propio.",
   },
   puestos: {
     titulo: "Puestos",
@@ -30,7 +30,7 @@ const PAGINAS: Record<TipoCatalogo, { titulo: string; descripcion: string }> = {
 export default function PaginaCatalogo(props: Props) {
   return (
     <div className="mx-auto max-w-5xl">
-      <Suspense fallback={<Cargando />}>
+      <Suspense fallback={<Cargando encabezado />}>
         <Contenido params={props.params} />
       </Suspense>
     </div>
@@ -45,6 +45,8 @@ async function Contenido({ params }: { params: Props["params"] }) {
   const empresaId = Number(id);
   const tipoCatalogo = tipo as TipoCatalogo;
   const [usuario, catalogos] = await Promise.all([obtenerUsuarioActual(), cargarCatalogos(empresaId)]);
+  const gestionar = puede(usuario, empresaId, "organizacion.gestionar");
+  const jefes = tipoCatalogo === "departamentos" && gestionar ? opcionesJefe(await cargarOpcionesEmpleados(empresaId), "— Sin jefe —") : undefined;
 
   return (
     <>
@@ -57,7 +59,8 @@ async function Contenido({ params }: { params: Props["params"] }) {
         tipo={tipoCatalogo}
         registros={catalogos[tipoCatalogo]}
         divisiones={catalogos.divisiones}
-        gestionar={puede(usuario, empresaId, "organizacion.gestionar")}
+        jefes={jefes}
+        gestionar={gestionar}
       />
     </>
   );

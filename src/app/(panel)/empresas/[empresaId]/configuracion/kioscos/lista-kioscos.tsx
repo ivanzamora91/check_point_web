@@ -4,7 +4,7 @@ import { useActionState, useState, useTransition } from "react";
 import { cambiarEstadoKiosco, crearKiosco, generarCodigoKiosco } from "@/app/acciones/configuracion";
 import { AlertaError, BotonEnvio, Campo, Selector } from "@/components/formulario";
 import { Modal } from "@/components/modal";
-import { Insignia, Tarjeta, Vacio } from "@/components/ui";
+import { BarraLista, IconoFila, Insignia, Tarjeta, Vacio } from "@/components/ui";
 import { crearCampos } from "@/lib/campos";
 import { formatearFechaHora } from "@/lib/formato";
 import type { Kiosco, Ubicacion } from "@/lib/tipos";
@@ -29,13 +29,11 @@ export function ListaKioscos({ empresaId, kioscos, ubicaciones }: { empresaId: n
 
   return (
     <div className="space-y-4">
-      <button
-        type="button"
-        onClick={() => setAgregando(true)}
-        className="h-9 rounded-md bg-marca px-3.5 text-sm font-medium text-white hover:bg-marca-hover"
-      >
-        Nuevo kiosco
-      </button>
+      <BarraLista total={kioscos.length} singular="kiosco" plural="kioscos">
+        <button type="button" onClick={() => setAgregando(true)} className="h-9 rounded-lg bg-marca px-3.5 text-sm font-medium text-sobre-marca hover:bg-marca-hover">
+          Nuevo kiosco
+        </button>
+      </BarraLista>
 
       <Modal abierto={agregando} alCerrar={() => setAgregando(false)} titulo="Nuevo kiosco">
         <FormularioKiosco empresaId={empresaId} ubicaciones={ubicaciones} alCerrar={() => setAgregando(false)} />
@@ -43,7 +41,7 @@ export function ListaKioscos({ empresaId, kioscos, ubicaciones }: { empresaId: n
 
       <Tarjeta sinRelleno>
         {kioscos.length === 0 ? (
-          <Vacio>Aún no hay kioscos.</Vacio>
+          <Vacio>Aún no hay kioscos. Cree uno y vincúlelo con la tableta o PC donde checarán los empleados.</Vacio>
         ) : (
           <ul className="divide-y divide-borde">
             {kioscos.map((k) => (
@@ -69,7 +67,7 @@ function FormularioKiosco({ empresaId, ubicaciones, alCerrar }: { empresaId: num
     return (
       <div className="space-y-3">
         <CodigoVinculacion codigo={String(estado.datos.codigo)} />
-        <button type="button" onClick={alCerrar} className="h-10 rounded-md bg-marca px-4 text-sm font-semibold text-white hover:bg-marca-hover">
+        <button type="button" onClick={alCerrar} className="h-10 rounded-md bg-marca px-4 text-sm font-semibold text-sobre-marca hover:bg-marca-hover">
           Listo, ya lo anoté
         </button>
       </div>
@@ -111,27 +109,30 @@ function FilaKiosco({ empresaId, kiosco }: { empresaId: number; kiosco: Kiosco }
   return (
     <li className="space-y-2 px-5 py-3 text-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 space-y-0.5">
-          <p className={`flex flex-wrap items-center gap-2 font-medium ${kiosco.activo ? "" : "text-texto-suave"}`}>
-            {kiosco.nombre}
-            {!kiosco.activo ? (
-              <Insignia>Inactivo</Insignia>
-            ) : kiosco.vinculado ? (
-              <Insignia clase="bg-marca-suave text-marca">Vinculado</Insignia>
-            ) : (
-              <Insignia clase="bg-aviso-suave text-aviso">Sin vincular</Insignia>
-            )}
-          </p>
-          <p className="text-xs text-texto-suave">
-            {[
-              kiosco.ubicacion?.nombre ?? "Sin ubicación",
-              kiosco.fecha_vinculacion && `vinculado ${formatearFechaHora(kiosco.fecha_vinculacion)}`,
-              kiosco.fecha_ultimo_uso && `último uso ${formatearFechaHora(kiosco.fecha_ultimo_uso)}`,
-              kiosco.codigo_vigente_hasta && `código vigente hasta ${formatearFechaHora(kiosco.codigo_vigente_hasta)}`,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
+        <div className="flex min-w-0 items-start gap-3">
+          <IconoFila nombre="kiosco" apagado={!kiosco.activo} />
+          <div className="min-w-0 space-y-0.5">
+            <p className={`flex flex-wrap items-center gap-2 font-medium ${kiosco.activo ? "" : "text-texto-suave"}`}>
+              {kiosco.nombre}
+              {!kiosco.activo ? (
+                <Insignia>Inactivo</Insignia>
+              ) : kiosco.vinculado ? (
+                <Insignia clase="bg-exito-suave text-exito">Vinculado</Insignia>
+              ) : (
+                <Insignia clase="bg-aviso-suave text-aviso">Sin vincular</Insignia>
+              )}
+            </p>
+            <p className="text-xs text-texto-suave">
+              {[
+                kiosco.ubicacion?.nombre ?? "Sin ubicación",
+                kiosco.fecha_vinculacion && `vinculado ${formatearFechaHora(kiosco.fecha_vinculacion)}`,
+                kiosco.fecha_ultimo_uso && `último uso ${formatearFechaHora(kiosco.fecha_ultimo_uso)}`,
+                kiosco.codigo_vigente_hasta && `código vigente hasta ${formatearFechaHora(kiosco.codigo_vigente_hasta)}`,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          </div>
         </div>
         <span className="inline-flex gap-1">
           {kiosco.activo && (

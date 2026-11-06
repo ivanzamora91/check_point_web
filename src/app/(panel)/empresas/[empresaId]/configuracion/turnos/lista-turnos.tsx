@@ -5,7 +5,7 @@ import { eliminarTurno } from "@/app/acciones/configuracion";
 import { BotonEliminar } from "@/components/boton-eliminar";
 import { AlertaExito } from "@/components/formulario";
 import { Modal } from "@/components/modal";
-import { Insignia, Tarjeta, Vacio } from "@/components/ui";
+import { BarraLista, IconoFila, Insignia, Tarjeta, Vacio } from "@/components/ui";
 import { DIAS_SEMANA } from "@/lib/configuracion";
 import type { DiaTurno, Turno } from "@/lib/tipos";
 import { FormularioTurno } from "./formulario-turno";
@@ -56,7 +56,8 @@ export function ListaTurnos({
     <div className="space-y-4">
       {aviso && <AlertaExito>{aviso}</AlertaExito>}
 
-      <div className="flex flex-wrap gap-2">
+      <BarraLista total={turnos.length} singular="turno" plural="turnos">
+        {accionesExtra}
         {gestionar && (
           <button
             type="button"
@@ -65,13 +66,12 @@ export function ListaTurnos({
               setEditando(null);
               setAviso(null);
             }}
-            className="h-9 rounded-md bg-marca px-3.5 text-sm font-medium text-white hover:bg-marca-hover"
+            className="h-9 rounded-lg bg-marca px-3.5 text-sm font-medium text-sobre-marca hover:bg-marca-hover"
           >
             Nuevo turno
           </button>
         )}
-        {accionesExtra}
-      </div>
+      </BarraLista>
 
       <Modal abierto={agregando} alCerrar={() => setAgregando(false)} titulo="Nuevo turno" ancho="lg">
         <FormularioTurno empresaId={empresaId} alGuardar={alGuardar} alCancelar={() => setAgregando(false)} />
@@ -88,20 +88,23 @@ export function ListaTurnos({
           <ul className="divide-y divide-borde">
             {turnos.map((t) => (
                 <li key={t.id} className="flex flex-wrap items-start justify-between gap-3 px-5 py-3">
-                  <div className="min-w-0 space-y-0.5">
-                    <p className={`flex flex-wrap items-center gap-2 text-sm font-medium ${t.activo ? "" : "text-texto-suave"}`}>
-                      {t.nombre}
-                      {t.clave && <span className="font-mono text-xs text-texto-suave">{t.clave}</span>}
-                      {!t.activo && <Insignia>Inactivo</Insignia>}
-                      {t.dias.some((d) => d.cruza_medianoche) && <Insignia clase="bg-aviso-suave text-aviso">Nocturno</Insignia>}
-                    </p>
-                    <p className="text-xs text-texto-suave">{resumenSemana(t.dias) || "Sin días laborales"}</p>
-                    <p className="text-xs text-texto-suave">
-                      Tolerancia {t.tolerancia_entrada_minuto} min
-                      {t.pausas.length > 0 &&
-                        ` · ${t.pausas.map((p) => `${p.nombre} ${p.duracion_minuto} min${p.es_pagada ? " pagada" : ""}`).join(", ")}`}
-                      {` · ${t.empleados ?? 0} empleado(s)`}
-                    </p>
+                  <div className="flex min-w-0 items-start gap-3">
+                    <IconoFila nombre="asistencia" apagado={!t.activo} />
+                    <div className="min-w-0 space-y-0.5">
+                      <p className={`flex flex-wrap items-center gap-2 text-sm font-medium ${t.activo ? "" : "text-texto-suave"}`}>
+                        {t.nombre}
+                        {t.clave && <span className="font-mono text-xs text-texto-suave">{t.clave}</span>}
+                        {!t.activo && <Insignia>Inactivo</Insignia>}
+                        {t.dias.some((d) => d.cruza_medianoche) && <Insignia clase="bg-aviso-suave text-aviso">Nocturno</Insignia>}
+                      </p>
+                      <p className="text-xs text-texto-suave">{resumenSemana(t.dias) || "Sin días laborales"}</p>
+                      <p className="text-xs text-texto-suave">
+                        Tolerancia {t.tolerancia_entrada_minuto} min
+                        {t.pausas.length > 0 &&
+                          ` · ${t.pausas.map((p) => `${p.nombre} ${p.duracion_minuto} min${p.es_pagada ? " pagada" : ""}`).join(", ")}`}
+                        {` · ${t.empleados ?? 0} empleado(s)`}
+                      </p>
+                    </div>
                   </div>
                   {gestionar && (
                     <span className="inline-flex items-start gap-1">

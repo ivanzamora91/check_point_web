@@ -1,12 +1,14 @@
 "use client";
 
 import { useFormStatus } from "react-dom";
-import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
+import type { InputHTMLAttributes, ReactNode, Ref, SelectHTMLAttributes } from "react";
 
 const ESTILO_CONTROL =
-  "h-10 rounded-md border border-borde bg-superficie px-3 text-sm outline-none transition focus:border-marca focus:ring-2 focus:ring-marca/25 aria-invalid:border-peligro";
+  "h-10 rounded-lg border border-borde bg-superficie px-3 text-sm text-texto outline-none transition placeholder:text-texto-suave/70 focus:border-marca focus:ring-3 focus:ring-marca/20 aria-invalid:border-peligro";
 
 interface PropsCampo extends InputHTMLAttributes<HTMLInputElement> {
+  /** React 19: llega al <input> con el resto de las props. */
+  ref?: Ref<HTMLInputElement>;
   etiqueta: string;
   name: string;
   errores?: string[];
@@ -24,7 +26,7 @@ function MensajeCampo({ id, errores, ayuda }: { id: string; errores?: string[]; 
   return ayuda ? <p className="text-xs text-texto-suave">{ayuda}</p> : null;
 }
 
-export function Campo({ etiqueta, name, errores, ayuda, id, ...props }: PropsCampo) {
+export function Campo({ etiqueta, name, errores, ayuda, id, className, ...props }: PropsCampo) {
   const idCampo = id ?? name;
   const idError = errores?.length ? `${idCampo}-error` : undefined;
 
@@ -38,7 +40,8 @@ export function Campo({ etiqueta, name, errores, ayuda, id, ...props }: PropsCam
         name={name}
         aria-invalid={idError ? true : undefined}
         aria-describedby={idError}
-        className={ESTILO_CONTROL}
+        // Las clases extra (p. ej. "uppercase") se suman al estilo base, no lo reemplazan.
+        className={className ? `${ESTILO_CONTROL} ${className}` : ESTILO_CONTROL}
         {...props}
       />
       <MensajeCampo id={`${idCampo}-error`} errores={errores} ayuda={ayuda} />
@@ -53,7 +56,7 @@ interface PropsSelector extends SelectHTMLAttributes<HTMLSelectElement> {
   opciones: { valor: string | number; etiqueta: string }[];
 }
 
-export function Selector({ etiqueta, name, errores, opciones, id, ...props }: PropsSelector) {
+export function Selector({ etiqueta, name, errores, opciones, id, className, ...props }: PropsSelector) {
   const idCampo = id ?? name;
   const idError = errores?.length ? `${idCampo}-error` : undefined;
 
@@ -67,7 +70,7 @@ export function Selector({ etiqueta, name, errores, opciones, id, ...props }: Pr
         name={name}
         aria-invalid={idError ? true : undefined}
         aria-describedby={idError}
-        className={ESTILO_CONTROL}
+        className={className ? `${ESTILO_CONTROL} ${className}` : ESTILO_CONTROL}
         {...props}
       >
         {opciones.map((opcion) => (
@@ -110,7 +113,7 @@ export function Casilla({
 }
 
 const ESTILO_BOTON = {
-  principal: "bg-marca text-white hover:bg-marca-hover",
+  principal: "bg-marca text-sobre-marca hover:bg-marca-hover",
   secundario: "border border-borde bg-superficie hover:bg-fondo",
   peligro: "bg-peligro text-white hover:opacity-90",
 };
@@ -134,7 +137,7 @@ export function BotonEnvio({
     <button
       type="submit"
       disabled={ocupado}
-      className={`h-10 rounded-md px-4 text-sm font-semibold transition disabled:cursor-wait disabled:opacity-70 ${ESTILO_BOTON[variante]}`}
+      className={`h-10 rounded-lg px-4 text-sm font-semibold transition disabled:cursor-wait disabled:opacity-70 ${ESTILO_BOTON[variante]}`}
     >
       {ocupado ? enviando : children}
     </button>
@@ -145,7 +148,7 @@ export function AlertaError({ mensaje }: { mensaje?: string }) {
   if (!mensaje) return null;
 
   return (
-    <p role="alert" className="rounded-md bg-peligro-suave px-3 py-2 text-sm text-peligro">
+    <p role="alert" className="rounded-lg bg-peligro-suave px-3 py-2 text-sm text-peligro">
       {mensaje}
     </p>
   );
@@ -153,7 +156,7 @@ export function AlertaError({ mensaje }: { mensaje?: string }) {
 
 export function AlertaExito({ children }: { children: ReactNode }) {
   return (
-    <div role="status" className="rounded-md bg-marca-suave px-3 py-2 text-sm text-marca">
+    <div role="status" className="rounded-lg bg-exito-suave px-3 py-2 text-sm text-exito">
       {children}
     </div>
   );

@@ -3,11 +3,12 @@
 import { useActionState } from "react";
 import { moverEmpleado } from "@/app/acciones/empresa";
 import { AlertaError, AlertaExito, BotonEnvio, Campo, Selector } from "@/components/formulario";
+import { useCerrarAlGuardar } from "@/components/modal";
 import { crearCampos } from "@/lib/campos";
 import type { Asignacion } from "@/lib/tipos";
 
 type Opcion = { valor: string | number; etiqueta: string };
-type Catalogos = { departamentos: Opcion[]; puestos: Opcion[]; divisiones: Opcion[] };
+type Catalogos = { departamentos: Opcion[]; puestos: Opcion[]; divisiones: Opcion[]; jefes?: Opcion[] };
 
 const hoy = () => new Date().toISOString().slice(0, 10);
 
@@ -25,6 +26,7 @@ export function FormularioMovimiento({
   actual?: Asignacion | null;
 }) {
   const [estado, accion] = useActionState(moverEmpleado.bind(null, empresaId, empleadoId, movimiento), undefined);
+  useCerrarAlGuardar(estado?.exito);
   const valores = estado?.exito ? undefined : estado;
   const campo = crearCampos(valores, {
     fecha: hoy(),
@@ -32,6 +34,7 @@ export function FormularioMovimiento({
     departamento_id: actual?.departamento?.id ?? "",
     puesto_id: actual?.puesto?.id ?? "",
     division_id: actual?.division?.id ?? "",
+    jefe_empleado_id: actual?.jefe?.id ?? "",
   });
   const prefijo = `${movimiento}-${empleadoId}`;
 
@@ -46,6 +49,16 @@ export function FormularioMovimiento({
       <Selector etiqueta="Departamento" opciones={catalogos.departamentos} id={`${prefijo}-depto`} {...campo("departamento_id")} />
       <Selector etiqueta="Puesto" opciones={catalogos.puestos} id={`${prefijo}-puesto`} {...campo("puesto_id")} />
       <Selector etiqueta="División" opciones={catalogos.divisiones} id={`${prefijo}-division`} {...campo("division_id")} />
+      {catalogos.jefes && (
+        <div className="sm:col-span-3">
+          <Selector
+            etiqueta="Jefe directo (si no, el del departamento)"
+            opciones={catalogos.jefes.filter((j) => j.valor !== empleadoId)}
+            id={`${prefijo}-jefe`}
+            {...campo("jefe_empleado_id")}
+          />
+        </div>
+      )}
     </div>
   );
 

@@ -55,7 +55,8 @@ export function Modal({
       ref={dialogo}
       onClose={alCerrar}
       aria-labelledby={idTitulo}
-      className={`m-auto w-[calc(100%-2rem)] ${ANCHOS[ancho]} max-h-[90vh] overflow-hidden rounded-xl border border-borde bg-superficie p-0 text-texto shadow-2xl backdrop:bg-black/60`}
+      // text-left/whitespace-normal: el <dialog> hereda estilos de donde se monte (p. ej. una celda alineada a la derecha).
+      className={`m-auto w-[calc(100%-2rem)] whitespace-normal text-left font-normal ${ANCHOS[ancho]} max-h-[90vh] overflow-hidden rounded-xl border border-borde bg-superficie p-0 text-texto shadow-2xl backdrop:bg-black/60`}
     >
       {abierto && (
         <ContextoModal value={alCerrar}>
@@ -87,9 +88,10 @@ export function Modal({
 }
 
 const BOTONES = {
-  principal: "h-9 rounded-md bg-marca px-3.5 text-sm font-medium text-white hover:bg-marca-hover",
-  secundario: "h-9 rounded-md border border-borde px-3.5 text-sm hover:bg-fondo",
+  principal: "h-9 rounded-lg bg-marca px-3.5 text-sm font-medium text-sobre-marca hover:bg-marca-hover",
+  secundario: "h-9 rounded-lg border border-borde bg-superficie px-3.5 text-sm font-medium hover:bg-fondo",
   enlace: "rounded px-2 py-1 text-xs font-medium text-marca hover:bg-marca-suave",
+  peligro: "rounded px-2 py-1 text-xs font-medium text-peligro hover:bg-peligro-suave",
 } as const;
 
 /** Botón que abre un modal con su contenido; útil desde páginas de servidor. */

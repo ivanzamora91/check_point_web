@@ -9,7 +9,7 @@ import { formatearFechaHora } from "@/lib/formato";
 import type { EstadoRostro } from "@/lib/tipos";
 
 const RESULTADO: Record<EstadoRostro["verificaciones"][number]["resultado"], { etiqueta: string; clase: string }> = {
-  coincide: { etiqueta: "Coincidió", clase: "bg-marca-suave text-marca" },
+  coincide: { etiqueta: "Coincidió", clase: "bg-exito-suave text-exito" },
   no_coincide: { etiqueta: "No coincidió", clase: "bg-peligro-suave text-peligro" },
   ambiguo: { etiqueta: "Dudoso", clase: "bg-aviso-suave text-aviso" },
   sin_rostro: { etiqueta: "Sin rostro", clase: "bg-fondo text-texto-suave" },
@@ -28,7 +28,7 @@ export function RostroEmpleado({ empresaId, empleadoId, estado }: { empresaId: n
       {estado.perfil ? (
         <div className="space-y-1">
           <p className="flex items-center gap-2 font-medium">
-            <Insignia clase="bg-marca-suave text-marca">Registrado</Insignia>
+            <Insignia clase="bg-exito-suave text-exito">Registrado</Insignia>
             {estado.perfil.muestra} fotos
           </p>
           <p className="text-xs text-texto-suave">
@@ -138,7 +138,7 @@ function FormularioRegistro({
           ))}
         </div>
       ) : camara.estado === "lista" ? (
-        <button type="button" disabled={instruccion !== null} onClick={tomarFotos} className="h-9 rounded-md bg-marca px-3 text-sm font-medium text-white disabled:opacity-60">
+        <button type="button" disabled={instruccion !== null} onClick={tomarFotos} className="h-9 rounded-md bg-marca px-3 text-sm font-medium text-sobre-marca disabled:opacity-60">
           {instruccion ? "Tomando fotos…" : "Tomar 3 fotos"}
         </button>
       ) : (

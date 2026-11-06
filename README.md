@@ -1,4 +1,4 @@
-# Check Point — Web
+# Kron — Web
 
 Panel administrativo (Next.js 16) del sistema de control de asistencia. API: `../check_point_api`. Plan: `../check_point_api/docs/PLAN_DESARROLLO.md`.
 

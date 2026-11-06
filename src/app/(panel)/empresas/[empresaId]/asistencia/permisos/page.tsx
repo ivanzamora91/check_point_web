@@ -17,7 +17,7 @@ export default function PaginaPermisos(props: Props) {
     <div className="mx-auto max-w-6xl">
       <EncabezadoPagina
         titulo="Permisos"
-        descripcion="Vacaciones, incapacidades y permisos por días. Sólo los autorizados evitan la falta; al autorizar o cancelar uno se recalculan sus días. Para registrar uno nuevo, abra la ficha del empleado."
+        descripcion="Vacaciones, incapacidades y permisos por días. Sólo los autorizados evitan la falta; al autorizar o cancelar uno se recalculan sus días. Para registrar uno nuevo, use «Permiso» en la tabla de Empleados."
       />
       <Suspense fallback={<Cargando />}>
         <Contenido params={props.params} searchParams={props.searchParams} />

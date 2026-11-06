@@ -13,7 +13,7 @@ const ALCANCE: Record<string, string> = {
 export function EstatusLote({ lote }: { lote: LoteCredenciales }) {
   if (lote.estatus === "fallido") return <Insignia clase="bg-peligro-suave text-peligro">Falló</Insignia>;
   if (lote.estatus !== "completado") return <Insignia clase="bg-aviso-suave text-aviso">Generando…</Insignia>;
-  if (lote.disponible) return <Insignia clase="bg-marca-suave text-marca">Disponible</Insignia>;
+  if (lote.disponible) return <Insignia clase="bg-exito-suave text-exito">Disponible</Insignia>;
   return <Insignia>Expirado</Insignia>;
 }
 

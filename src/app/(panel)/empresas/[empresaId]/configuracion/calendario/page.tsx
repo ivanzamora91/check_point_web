@@ -24,7 +24,7 @@ export default function PaginaCalendario(props: Props) {
         titulo="Calendario"
         descripcion="Días festivos y excepciones. Prioridad de lo que le toca a cada empleado: excepción del empleado → excepción de la empresa → festivo obligatorio → su turno o rotación."
       />
-      <Suspense fallback={<Cargando />}>
+      <Suspense fallback={<Cargando forma="tarjetas" />}>
         <Contenido params={props.params} searchParams={props.searchParams} />
       </Suspense>
     </div>

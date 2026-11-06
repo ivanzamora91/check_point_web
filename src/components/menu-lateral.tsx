@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import type { EmpresaAcceso } from "@/lib/tipos";
+import { Icono, type NombreIcono } from "./iconos";
 
 export interface ElementoMenu {
   etiqueta: string;
@@ -13,7 +14,13 @@ export interface ElementoMenu {
   permiso?: string;
   /** Submenú (p. ej. Organización → Divisiones, Departamentos, Puestos). */
   hijos?: ElementoMenu[];
+  /** Sólo en el primer nivel. */
+  icono?: NombreIcono;
 }
+
+// Sobre carbón el naranja va en su tono vivo (text-marca usa el tono para fondos claros).
+const ESTILO_ACTIVO = "border-(--marca)/45 bg-(--marca)/12 font-medium text-(--marca)";
+const ESTILO_INACTIVO = "border-transparent text-carbon-texto/85 hover:bg-white/6 hover:text-carbon-texto";
 
 const PATRON_EMPRESA = /^\/empresas\/(\d+)/;
 
@@ -55,16 +62,17 @@ export function MenuLateral({ elementos, empresas }: { elementos: ElementoMenu[]
     if (grupoActivo) setAbierto(grupoActivo);
   }
 
-  const enlace = ({ etiqueta, ruta }: ElementoMenu, sangria = false) => {
+  const enlace = ({ etiqueta, ruta, icono }: ElementoMenu, sangria = false) => {
     if (!ruta) {
       return (
         <span
           key={etiqueta}
-          className="flex items-center justify-between gap-2 whitespace-nowrap rounded-md px-3 py-2 text-sm text-texto-suave"
+          className="flex items-center gap-3 whitespace-nowrap rounded-xl border border-transparent px-3 py-2.5 text-sm text-carbon-suave"
           title="Disponible en una próxima fase"
         >
-          {etiqueta}
-          <span className="rounded bg-fondo px-1.5 py-0.5 text-[10px] uppercase tracking-wide">Pronto</span>
+          {icono && <Icono nombre={icono} />}
+          <span className="flex-1">{etiqueta}</span>
+          <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px]">Pronto</span>
         </span>
       );
     }
@@ -77,27 +85,28 @@ export function MenuLateral({ elementos, empresas }: { elementos: ElementoMenu[]
         key={etiqueta}
         href={href}
         aria-current={activo ? "page" : undefined}
-        className={`whitespace-nowrap rounded-md py-2 text-sm transition ${sangria ? "pl-6 pr-3" : "px-3"} ${
-          activo ? "bg-marca-suave font-medium text-marca" : "text-texto hover:bg-fondo"
-        }`}
+        className={`flex items-center gap-3 whitespace-nowrap rounded-xl border text-sm transition ${
+          sangria ? "py-2 pr-3 pl-11 text-[13px]" : "px-3 py-2.5"
+        } ${activo ? ESTILO_ACTIVO : ESTILO_INACTIVO}`}
       >
+        {icono && <Icono nombre={icono} />}
         {etiqueta}
       </Link>
     );
   };
 
   return (
-    <div className="pb-3 md:pb-0">
+    <div>
       {empresas.length > 1 && empresaActiva && (
-        <div className="px-3 pb-3">
-          <label htmlFor="empresa-activa" className="mb-1 block text-xs text-texto-suave">
+        <div className="px-4 pb-4">
+          <label htmlFor="empresa-activa" className="mb-1.5 block text-xs text-carbon-suave">
             Empresa
           </label>
           <select
             id="empresa-activa"
             value={empresaActiva.id}
             onChange={(evento) => cambiarEmpresa(evento.target.value)}
-            className="h-9 w-full rounded-md border border-borde bg-superficie px-2 text-sm"
+            className="h-10 w-full rounded-xl border border-grafito-borde bg-grafito px-3 text-sm text-carbon-texto outline-none focus:border-(--marca)"
           >
             {empresas.map((empresa) => (
               <option key={empresa.id} value={empresa.id}>
@@ -108,7 +117,7 @@ export function MenuLateral({ elementos, empresas }: { elementos: ElementoMenu[]
         </div>
       )}
 
-      <nav className="flex gap-1 overflow-x-auto px-3 md:flex-col">
+      <nav aria-label="Menú principal" className="flex flex-col gap-1 px-3">
         {elementos.filter(esVisible).map((elemento) => {
           if (!elemento.hijos) return enlace(elemento);
 
@@ -117,24 +126,22 @@ export function MenuLateral({ elementos, empresas }: { elementos: ElementoMenu[]
           const idGrupo = `menu-${elemento.etiqueta.toLowerCase().replace(/\s+/g, "-")}`;
 
           return (
-            <div key={elemento.etiqueta} className="flex md:flex-col">
+            <div key={elemento.etiqueta} className="flex flex-col">
               <button
                 type="button"
                 aria-expanded={estaAbierto}
                 aria-controls={idGrupo}
                 onClick={() => setAbierto(estaAbierto ? null : elemento.etiqueta)}
-                className={`flex items-center justify-between gap-2 whitespace-nowrap rounded-md px-3 py-2 text-sm transition hover:bg-fondo ${
-                  contieneActiva && !estaAbierto ? "font-medium text-marca" : "text-texto"
+                className={`flex items-center gap-3 whitespace-nowrap rounded-xl border px-3 py-2.5 text-sm transition ${
+                  contieneActiva && !estaAbierto ? ESTILO_ACTIVO : ESTILO_INACTIVO
                 }`}
               >
-                {elemento.etiqueta}
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 16 16"
-                  className={`size-3.5 shrink-0 text-texto-suave transition-transform duration-200 ${estaAbierto ? "rotate-90" : ""}`}
-                >
-                  <path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
+                {elemento.icono && <Icono nombre={elemento.icono} />}
+                <span className="flex-1 text-left">{elemento.etiqueta}</span>
+                <Icono
+                  nombre="derecha"
+                  className={`size-4 shrink-0 text-carbon-suave transition-transform duration-200 ${estaAbierto ? "rotate-90" : ""}`}
+                />
               </button>
               {/* grid-rows 0fr → 1fr anima la altura sin medirla; inert saca los enlaces ocultos del tabulador. */}
               <div
@@ -144,7 +151,7 @@ export function MenuLateral({ elementos, empresas }: { elementos: ElementoMenu[]
                 inert={!estaAbierto}
                 className={`grid transition-[grid-template-rows] duration-200 ease-out ${estaAbierto ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
               >
-                <div className="flex min-h-0 gap-1 overflow-hidden md:flex-col">
+                <div className="flex min-h-0 flex-col gap-0.5 overflow-hidden pt-0.5">
                   {elemento.hijos.filter(esVisible).map((hijo) => enlace(hijo, true))}
                 </div>
               </div>

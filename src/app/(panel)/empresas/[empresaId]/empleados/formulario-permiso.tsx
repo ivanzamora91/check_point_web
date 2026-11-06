@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { registrarPermiso } from "@/app/acciones/asistencia";
 import { AlertaError, AlertaExito, BotonEnvio, Campo, Selector } from "@/components/formulario";
+import { useCerrarAlGuardar } from "@/components/modal";
 import { crearCampos } from "@/lib/campos";
 import { hoyLocal } from "@/lib/configuracion";
 import type { TipoPermiso } from "@/lib/tipos";
@@ -10,6 +11,7 @@ import type { TipoPermiso } from "@/lib/tipos";
 /** Recursos humanos registra un permiso del empleado; queda autorizado y sus días se recalculan. */
 export function FormularioPermiso({ empresaId, empleadoId, tipos }: { empresaId: number; empleadoId: number; tipos: TipoPermiso[] }) {
   const [estado, accion] = useActionState(registrarPermiso.bind(null, empresaId, empleadoId), undefined);
+  useCerrarAlGuardar(estado?.exito);
   const campo = crearCampos(estado?.exito ? undefined : estado, { fecha_inicio: hoyLocal(), fecha_fin: hoyLocal() });
   const prefijo = `permiso-${empleadoId}`;
 

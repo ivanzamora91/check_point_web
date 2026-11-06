@@ -25,6 +25,30 @@ export async function desvincularKiosco(): Promise<void> {
   redirect("/kiosco/vincular");
 }
 
+export type Deteccion = { rostro: true } | { rostro: false; codigo?: string; mensaje?: string };
+
+/** ¿Hay un rostro usable frente a la cámara? Sólo detecta (no identifica ni guarda la foto). */
+export async function detectarRostroKiosco(f: FormData): Promise<Deteccion> {
+  const token = await tokenKiosco();
+  if (!token) redirect("/kiosco/vincular");
+
+  const foto = f.get("foto");
+  if (!(foto instanceof Blob)) return { rostro: false };
+  const cuerpo = new FormData();
+  cuerpo.append("foto", foto, "captura.jpg");
+
+  try {
+    return (await solicitarApi<{ data: Deteccion }>("/kiosco/deteccion", { metodo: "POST", cuerpo, token })).data;
+  } catch (error) {
+    if (error instanceof ErrorApi && error.estado === 401) {
+      await olvidarKiosco();
+      redirect("/kiosco/vincular");
+    }
+    // Límite de peticiones o red: se trata como "nadie" y se vuelve a intentar en el siguiente ciclo.
+    return { rostro: false };
+  }
+}
+
 export type ResultadoKiosco =
   | { exito: true; empleado: string; tipo: string; hora: string }
   | { exito: false; codigo: string; mensaje: string };

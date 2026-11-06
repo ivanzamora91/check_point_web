@@ -13,7 +13,7 @@ export default function PaginaReportes(props: Props) {
   return (
     <div className="mx-auto max-w-5xl">
       <EncabezadoPagina titulo="Reportes" descripcion="Consulte en pantalla o descargue en Excel o PDF. Sólo incluyen a los empleados de su ámbito." />
-      <Suspense fallback={<Cargando />}>
+      <Suspense fallback={<Cargando forma="tarjetas" />}>
         <Contenido params={props.params} />
       </Suspense>
     </div>

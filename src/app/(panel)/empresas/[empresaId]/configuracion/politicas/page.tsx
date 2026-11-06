@@ -19,7 +19,7 @@ export default function PaginaPoliticas(props: Props) {
         titulo="Políticas de checada"
         descripcion="Cómo y desde dónde puede checar cada quien, y cómo se trata la comida. Cada cambio rige desde la fecha indicada; lo ya registrado no se altera."
       />
-      <Suspense fallback={<Cargando />}>
+      <Suspense fallback={<Cargando forma="tarjetas" />}>
         <Contenido params={props.params} searchParams={props.searchParams} />
       </Suspense>
     </div>

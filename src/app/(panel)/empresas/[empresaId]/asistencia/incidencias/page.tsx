@@ -111,7 +111,7 @@ async function Contenido({ params, searchParams }: { params: Props["params"]; se
             </select>
           </label>
         )}
-        <button type="submit" className="h-9 rounded-md bg-marca px-3.5 font-medium text-white hover:bg-marca-hover">
+        <button type="submit" className="h-9 rounded-md bg-marca px-3.5 font-medium text-sobre-marca hover:bg-marca-hover">
           Filtrar
         </button>
       </form>

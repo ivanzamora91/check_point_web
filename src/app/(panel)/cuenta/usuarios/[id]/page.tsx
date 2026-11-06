@@ -17,7 +17,7 @@ export default function PaginaUsuario(props: Props) {
       <Link href="/cuenta/usuarios" className="mb-3 inline-block text-sm text-texto-suave hover:text-marca">
         ← Usuarios
       </Link>
-      <Suspense fallback={<Cargando />}>
+      <Suspense fallback={<Cargando forma="formulario" encabezado />}>
         <Contenido params={props.params} />
       </Suspense>
     </div>

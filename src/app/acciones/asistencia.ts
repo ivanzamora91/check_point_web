@@ -170,26 +170,32 @@ export async function solicitarTiempoExtra(empresaId: number, jornadaId: number,
 
   if (!resultado.ok) return conValores(resultado.estado, f);
   refresh();
-  return { exito: true, mensaje: "Solicitud enviada; la debe autorizar otra persona." };
+  return { exito: true, mensaje: "Justificación enviada; quien autoriza la verá junto al día." };
 }
 
-export async function revisarTiempoExtra(
+/**
+ * Autorización directa del extra calculado (sin que nadie lo pida): uno o varios días con la misma decisión.
+ * Parcial: un solo día, con minutos. Rechazar y parcial piden comentario.
+ */
+export async function autorizarTiempoExtra(
   empresaId: number,
-  solicitudId: number,
+  jornadaIds: number[],
   decision: "aprobar" | "parcial" | "rechazar",
-  _estado: EstadoFormulario,
-  f: FormData,
-): Promise<EstadoFormulario> {
-  const resultado = await mutarApi("POST", `/empresas/${empresaId}/tiempo-extra/${solicitudId}/revision`, {
-    decision,
-    minuto_aprobado: decision === "parcial" ? numero(f, "minuto_aprobado") : null,
-    comentario: texto(f, "comentario"),
-  });
+  minutos: number | null,
+  comentario: string | null,
+): Promise<{ ok: true; procesadas: number; errores: { jornada_id: number; mensaje: string }[] } | { ok: false; mensaje: string }> {
+  const resultado = await mutarApi<{ data: { procesadas: number; errores: { jornada_id: number; mensaje: string }[] } }>(
+    "POST",
+    `/empresas/${empresaId}/tiempo-extra/autorizacion`,
+    { jornada_ids: jornadaIds, decision, minuto_aprobado: decision === "parcial" ? minutos : null, comentario },
+  );
 
-  if (!resultado.ok) return conValores(resultado.estado, f);
+  if (!resultado.ok) {
+    const errores = Object.values(resultado.estado?.errores ?? {}).flat();
+    return { ok: false, mensaje: errores[0] ?? resultado.estado?.mensaje ?? "No se pudo guardar." };
+  }
   refresh();
-  const mensajes = { aprobar: "Tiempo extra autorizado.", parcial: "Autorizado parcialmente.", rechazar: "Solicitud rechazada." };
-  return { exito: true, mensaje: mensajes[decision] };
+  return { ok: true, ...resultado.datos.data };
 }
 
 // ── Reconocimiento facial ──────────────────────────────────────────────────

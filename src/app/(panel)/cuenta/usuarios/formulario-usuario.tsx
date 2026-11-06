@@ -153,7 +153,7 @@ export function FormularioUsuario({
       <button
         type="submit"
         disabled={enviando}
-        className="h-10 rounded-md bg-marca px-4 text-sm font-semibold text-white hover:bg-marca-hover disabled:opacity-70"
+        className="h-10 rounded-md bg-marca px-4 text-sm font-semibold text-sobre-marca hover:bg-marca-hover disabled:opacity-70"
       >
         {enviando ? "Guardando…" : usuario ? "Guardar cambios" : "Crear usuario"}
       </button>

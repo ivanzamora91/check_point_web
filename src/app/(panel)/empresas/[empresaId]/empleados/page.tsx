@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Cargando, EncabezadoPagina, EnlaceBoton, Insignia, Tarjeta, Vacio } from "@/components/ui";
+import { Avatar, Cargando, EncabezadoPagina, EnlaceBoton, Insignia, Tarjeta, Vacio } from "@/components/ui";
 import { obtenerUsuarioActual } from "@/lib/autenticacion";
+import { cargarCatalogos, cargarOpcionesEmpleados, opciones, opcionesJefe } from "@/lib/catalogos";
 import { consultarApi } from "@/lib/consultas";
 import { formatearFecha } from "@/lib/formato";
 import { puede } from "@/lib/permisos";
-import type { Catalogo, Empleado, Paginado } from "@/lib/tipos";
+import type { Catalogo, Empleado, Paginado, Rotacion, TipoPermiso, Turno } from "@/lib/tipos";
+import { AccionesEmpleado, type OpcionesAcciones } from "./acciones-empleado";
 
 export const metadata: Metadata = { title: "Empleados" };
 
@@ -15,7 +17,7 @@ type Props = PageProps<"/empresas/[empresaId]/empleados">;
 export default function PaginaEmpleados(props: Props) {
   return (
     <div className="mx-auto max-w-6xl">
-      <Suspense fallback={<Cargando />}>
+      <Suspense fallback={<Cargando encabezado />}>
         <Listado params={props.params} searchParams={props.searchParams} />
       </Suspense>
     </div>
@@ -42,6 +44,36 @@ async function Listado({ params, searchParams }: { params: Props["params"]; sear
     consultarApi<{ data: Catalogo[] }>(`/empresas/${empresaId}/departamentos`).then((r) => r.data).catch(() => []),
   ]);
 
+  const editar = puede(usuario, empresaId, "empleados.editar");
+  const bajas = puede(usuario, empresaId, "empleados.baja");
+  // Sólo se consulta lo que el usuario puede usar (la API respondería 403).
+  const asignarTurnos = puede(usuario, empresaId, "turnos.ver") && puede(usuario, empresaId, "turnos.asignar");
+  const registrarPermisos = puede(usuario, empresaId, "permisos_laborales.autorizar");
+  const datos = <T,>(ruta: string, permitido: boolean) =>
+    permitido ? consultarApi<{ data: T }>(`/empresas/${empresaId}${ruta}`).then((r) => r.data) : Promise.resolve(null);
+
+  const [catalogos, turnos, rotaciones, tiposPermiso, jefes] = await Promise.all([
+    editar || bajas ? cargarCatalogos(empresaId) : null,
+    datos<Turno[]>("/turnos", asignarTurnos),
+    datos<Rotacion[]>("/rotaciones", asignarTurnos),
+    datos<TipoPermiso[]>("/tipos-permisos", registrarPermisos),
+    editar || bajas ? cargarOpcionesEmpleados(empresaId) : null,
+  ]);
+
+  const acciones: OpcionesAcciones = {
+    catalogos: catalogos && {
+      departamentos: opciones(catalogos.departamentos),
+      puestos: opciones(catalogos.puestos),
+      divisiones: opciones(catalogos.divisiones),
+      jefes: jefes ? opcionesJefe(jefes, "— El del departamento —") : undefined,
+    },
+    editar,
+    bajas,
+    turnos: turnos && rotaciones && { turnos, rotaciones },
+    tiposPermiso,
+  };
+  const conAcciones = editar || bajas || asignarTurnos || registrarPermisos;
+
   const base = `/empresas/${empresaId}/empleados`;
   const enlacePagina = (numero: number) => {
     const destino = new URLSearchParams({ pagina: String(numero), estatus });
@@ -63,9 +95,14 @@ async function Listado({ params, searchParams }: { params: Props["params"]; sear
               </EnlaceBoton>
             )}
             {puede(usuario, empresaId, "empleados.importar") && (
-              <EnlaceBoton variante="secundario" href={`${base}/importar`}>
-                Importar desde Excel
-              </EnlaceBoton>
+              <>
+                <EnlaceBoton variante="secundario" href={`${base}/importar`}>
+                  Importar desde Excel
+                </EnlaceBoton>
+                <EnlaceBoton variante="secundario" href={`${base}/importar-microsip`}>
+                  Importar desde Microsip
+                </EnlaceBoton>
+              </>
             )}
             {puede(usuario, empresaId, "empleados.crear") && <EnlaceBoton href={`${base}/nuevo`}>Nuevo empleado</EnlaceBoton>}
           </>
@@ -111,33 +148,45 @@ async function Listado({ params, searchParams }: { params: Props["params"]; sear
             <table className="w-full text-sm">
               <thead className="border-b border-borde text-left text-xs text-texto-suave">
                 <tr>
-                  <th className="px-5 py-2.5 font-medium">Número</th>
-                  <th className="px-3 py-2.5 font-medium">Nombre</th>
-                  <th className="px-3 py-2.5 font-medium">Departamento</th>
-                  <th className="px-3 py-2.5 font-medium">Puesto</th>
-                  <th className="px-3 py-2.5 font-medium">Alta</th>
-                  <th className="px-5 py-2.5 font-medium">Estatus</th>
+                  <th className="py-2.5 pr-3 pl-5 font-medium">Empleado</th>
+                  <th className="hidden px-3 py-2.5 font-medium md:table-cell">Departamento</th>
+                  <th className="hidden px-3 py-2.5 font-medium md:table-cell">Puesto</th>
+                  <th className="hidden px-3 py-2.5 font-medium lg:table-cell">Alta</th>
+                  <th className="px-3 py-2.5 font-medium">Estatus</th>
+                  {conAcciones && (
+                    <th className="px-5 py-2.5 text-right font-medium">
+                      <span className="sr-only md:not-sr-only">Acciones</span>
+                    </th>
+                  )}
                 </tr>
               </thead>
               <tbody className="divide-y divide-borde">
                 {empleados.data.map((empleado) => (
                   <tr key={empleado.id} className="hover:bg-fondo">
-                    <td className="px-5 py-2.5 font-mono text-xs">{empleado.numero_empleado}</td>
-                    <td className="px-3 py-2.5">
-                      <Link href={`${base}/${empleado.id}`} className="font-medium hover:text-marca">
-                        {empleado.nombre_completo}
+                    <td className="py-2.5 pr-3 pl-5">
+                      <Link href={`${base}/${empleado.id}`} className="group flex items-center gap-3">
+                        <Avatar nombre={empleado.nombre_completo} apagado={empleado.estatus !== "alta"} />
+                        <span className="min-w-0">
+                          <span className="block font-medium group-hover:text-marca">{empleado.nombre_completo}</span>
+                          <span className="block font-mono text-xs text-texto-suave">{empleado.codigo_acceso ?? "Sin código de acceso"}</span>
+                        </span>
                       </Link>
                     </td>
-                    <td className="px-3 py-2.5">{empleado.asignacion?.departamento?.nombre ?? "—"}</td>
-                    <td className="px-3 py-2.5">{empleado.asignacion?.puesto?.nombre ?? "—"}</td>
-                    <td className="px-3 py-2.5">{formatearFecha(empleado.fecha_alta)}</td>
-                    <td className="px-5 py-2.5">
+                    <td className="hidden px-3 py-2.5 md:table-cell">{empleado.asignacion?.departamento?.nombre ?? "—"}</td>
+                    <td className="hidden px-3 py-2.5 md:table-cell">{empleado.asignacion?.puesto?.nombre ?? "—"}</td>
+                    <td className="hidden px-3 py-2.5 lg:table-cell">{formatearFecha(empleado.fecha_alta)}</td>
+                    <td className="px-3 py-2.5">
                       {empleado.estatus === "alta" ? (
-                        <Insignia clase="bg-marca-suave text-marca">Alta</Insignia>
+                        <Insignia clase="bg-exito-suave text-exito">Alta</Insignia>
                       ) : (
                         <Insignia clase="bg-peligro-suave text-peligro">Baja</Insignia>
                       )}
                     </td>
+                    {conAcciones && (
+                      <td className="px-3 py-2 text-right md:px-5">
+                        <AccionesEmpleado empresaId={empresaId} empleado={empleado} opciones={acciones} />
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

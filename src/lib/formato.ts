@@ -13,6 +13,13 @@ const FECHA_HORA = new Intl.DateTimeFormat("es-MX", {
   timeZone: "America/Mexico_City",
 });
 
+const HORA = new Intl.DateTimeFormat("es-MX", { hour: "2-digit", minute: "2-digit", timeZone: "America/Mexico_City" });
+
+/** Instante ISO → "17:05" (hora del centro de México). */
+export function formatearHora(iso: string | null | undefined): string {
+  return iso ? HORA.format(new Date(iso)) : "—";
+}
+
 /** Instante ISO → "09/10/26, 17:05" (hora del centro de México). */
 export function formatearFechaHora(iso: string | null | undefined): string {
   return iso ? FECHA_HORA.format(new Date(iso)) : "—";

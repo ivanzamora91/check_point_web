@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Cargando, EncabezadoPagina, EnlaceBoton, Insignia, Tarjeta, Vacio } from "@/components/ui";
+import { Avatar, Cargando, EncabezadoPagina, EnlaceBoton, Insignia, Tarjeta, Vacio } from "@/components/ui";
 import { consultarApi } from "@/lib/consultas";
 import { formatearFecha } from "@/lib/formato";
 import type { UsuarioCuenta } from "@/lib/tipos";
@@ -35,19 +35,22 @@ async function Listado() {
           {usuarios.map((usuario) => (
             <li key={usuario.id}>
               <Link href={`/cuenta/usuarios/${usuario.id}`} className="flex items-center justify-between gap-4 px-5 py-3 hover:bg-fondo">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">{usuario.nombre}</p>
-                  <p className="truncate text-xs text-texto-suave">
-                    {usuario.correo} ·{" "}
-                    {usuario.accesos.map((a) => `${a.empresa.clave}: ${a.roles.map((r) => r.nombre).join(", ")}`).join(" | ") ||
-                      "sin accesos"}
-                  </p>
+                <div className="flex min-w-0 items-center gap-3">
+                  <Avatar nombre={usuario.nombre} apagado={!usuario.activo} />
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium">{usuario.nombre}</p>
+                    <p className="truncate text-xs text-texto-suave">
+                      {usuario.correo} ·{" "}
+                      {usuario.accesos.map((a) => `${a.empresa.clave}: ${a.roles.map((r) => r.nombre).join(", ")}`).join(" | ") ||
+                        "sin accesos"}
+                    </p>
+                  </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <span className="hidden text-xs text-texto-suave sm:inline">
                     {usuario.ultimo_acceso ? `último acceso ${formatearFecha(usuario.ultimo_acceso)}` : "nunca ha entrado"}
                   </span>
-                  {usuario.activo ? <Insignia clase="bg-marca-suave text-marca">Activo</Insignia> : <Insignia>Inactivo</Insignia>}
+                  {usuario.activo ? <Insignia clase="bg-exito-suave text-exito">Activo</Insignia> : <Insignia>Inactivo</Insignia>}
                 </div>
               </Link>
             </li>

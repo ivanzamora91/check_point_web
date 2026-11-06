@@ -86,6 +86,11 @@ export async function finalizarPolitica(empresaId: number, politicaId: number): 
   return eliminar(empresaId, `/politicas/${politicaId}`);
 }
 
+/** Descarta el cambio programado que aún no empieza; la versión actual sigue rigiendo. */
+export async function cancelarCambioPolitica(empresaId: number, politicaId: number): Promise<EstadoFormulario> {
+  return eliminar(empresaId, `/politicas/${politicaId}/programada`);
+}
+
 // ── Turnos y rotaciones ────────────────────────────────────────────────────
 
 export interface DatosTurno {
@@ -262,6 +267,38 @@ export async function generarCodigoKiosco(empresaId: number, kioscoId: number): 
   if (!resultado.ok) return resultado.estado;
   refresh();
   return { exito: true, datos: { codigo: resultado.datos.codigo } };
+}
+
+// ── Agentes de Microsip ────────────────────────────────────────────────────
+
+/** Crea el agente y devuelve su código de vinculación (el portal lo pasa al agente de esta PC). */
+export async function crearAgenteMicrosip(empresaId: number, _estado: EstadoFormulario, f: FormData): Promise<EstadoFormulario> {
+  const resultado = await mutarApi<{ codigo: string }>("POST", ruta(empresaId, "/agentes-microsip"), { nombre: texto(f, "nombre") });
+
+  if (!resultado.ok) return conValores(resultado.estado, f);
+  refresh();
+  return { exito: true, mensaje: "Agente creado.", datos: { codigo: resultado.datos.codigo } };
+}
+
+export async function generarCodigoAgenteMicrosip(empresaId: number, agenteId: number): Promise<EstadoFormulario> {
+  const resultado = await mutarApi<{ codigo: string }>("POST", ruta(empresaId, `/agentes-microsip/${agenteId}/codigo`));
+
+  if (!resultado.ok) return resultado.estado;
+  refresh();
+  return { exito: true, datos: { codigo: resultado.datos.codigo } };
+}
+
+export async function cambiarEstadoAgenteMicrosip(empresaId: number, agenteId: number, activo: boolean): Promise<EstadoFormulario> {
+  const resultado = await mutarApi("PUT", ruta(empresaId, `/agentes-microsip/${agenteId}`), { activo });
+
+  if (!resultado.ok) return resultado.estado;
+  refresh();
+  return { exito: true };
+}
+
+/** Tras vincular desde el navegador: vuelve a leer la lista para ver la PC y la versión. */
+export async function actualizarAgentesMicrosip(): Promise<void> {
+  refresh();
 }
 
 export async function cambiarEstadoKiosco(empresaId: number, kioscoId: number, activo: boolean): Promise<EstadoFormulario> {

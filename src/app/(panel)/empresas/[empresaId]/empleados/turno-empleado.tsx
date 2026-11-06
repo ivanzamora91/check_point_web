@@ -3,10 +3,11 @@
 import { useActionState } from "react";
 import { asignarTurno } from "@/app/acciones/configuracion";
 import { AlertaError, AlertaExito, BotonEnvio, Campo } from "@/components/formulario";
+import { useCerrarAlGuardar } from "@/components/modal";
 import { crearCampos } from "@/lib/campos";
 import { hoyLocal } from "@/lib/configuracion";
 import type { AsignacionTurno, Rotacion, Turno } from "@/lib/tipos";
-import { SelectorPrograma } from "../../configuracion/turnos/selector-programa";
+import { SelectorPrograma } from "../configuracion/turnos/selector-programa";
 
 /** Asigna (o cambia desde una fecha) el turno fijo o la rotación del empleado. */
 export function CambiarTurno({
@@ -20,9 +21,10 @@ export function CambiarTurno({
   empleadoId: number;
   turnos: Turno[];
   rotaciones: Rotacion[];
-  actual?: AsignacionTurno;
+  actual?: AsignacionTurno | null;
 }) {
   const [estado, accion] = useActionState(asignarTurno.bind(null, empresaId, empleadoId), undefined);
+  useCerrarAlGuardar(estado?.exito);
   const campo = crearCampos(estado?.exito ? undefined : estado, { fecha_inicio: hoyLocal() });
   const inicial = actual?.turno ? `turno:${actual.turno.id}` : actual?.rotacion ? `rotacion:${actual.rotacion.id}` : "";
 

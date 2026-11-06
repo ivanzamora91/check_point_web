@@ -18,6 +18,7 @@ export function FormularioCatalogo({
   tipo,
   registro,
   divisiones = [],
+  jefes = [],
   alGuardar,
   alCancelar,
 }: {
@@ -25,6 +26,8 @@ export function FormularioCatalogo({
   tipo: TipoCatalogo;
   registro?: Catalogo;
   divisiones?: Catalogo[];
+  /** Departamentos: empleados en alta para elegir su jefe. */
+  jefes?: { valor: string | number; etiqueta: string }[];
   alGuardar: () => void;
   alCancelar: () => void;
 }) {
@@ -34,6 +37,7 @@ export function FormularioCatalogo({
     nombre: registro?.nombre,
     clave: registro?.clave,
     division_id: registro?.division_id ?? "",
+    jefe_empleado_id: registro?.jefe_empleado_id ?? "",
   });
 
   useEffect(() => {
@@ -58,6 +62,14 @@ export function FormularioCatalogo({
           />
         )}
       </div>
+      {tipo === "departamentos" && (
+        <div className="space-y-1">
+          <Selector etiqueta="Jefe del departamento" id={`${prefijo}-jefe`} opciones={jefes} {...campo("jefe_empleado_id")} />
+          <p className="text-xs text-texto-suave">
+            Aprueba las vacaciones de todos los empleados del departamento, salvo los que tengan un jefe propio en su expediente. Necesita usuario en Kron.
+          </p>
+        </div>
+      )}
       {registro && (
         <Casilla
           etiqueta="Activo (los inactivos no se ofrecen al asignar empleados)"

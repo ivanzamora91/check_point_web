@@ -14,7 +14,7 @@ type Props = PageProps<"/empresas/[empresaId]/empleados/credenciales">;
 export default function PaginaCredenciales(props: Props) {
   return (
     <div className="mx-auto max-w-5xl">
-      <Suspense fallback={<Cargando />}>
+      <Suspense fallback={<Cargando encabezado />}>
         <Contenido params={props.params} />
       </Suspense>
     </div>

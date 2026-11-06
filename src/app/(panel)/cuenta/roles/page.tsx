@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { BotonModal } from "@/components/modal";
-import { Cargando, EncabezadoPagina, Insignia, Tarjeta } from "@/components/ui";
+import { BarraLista, IconoFila, Cargando, EncabezadoPagina, Insignia, Tarjeta } from "@/components/ui";
 import { consultarApi } from "@/lib/consultas";
 import type { Rol } from "@/lib/tipos";
 import { FormularioRol, type CatalogoPermisos } from "./formulario-rol";
@@ -32,20 +32,25 @@ async function Contenido() {
 
   return (
     <div className="space-y-4">
-      <BotonModal etiqueta="Nuevo rol" titulo="Nuevo rol" ancho="lg">
-        <FormularioRol catalogo={catalogo} />
-      </BotonModal>
+      <BarraLista total={roles.length} singular="rol" plural="roles">
+        <BotonModal etiqueta="Nuevo rol" titulo="Nuevo rol" ancho="lg">
+          <FormularioRol catalogo={catalogo} />
+        </BotonModal>
+      </BarraLista>
 
-      <Tarjeta titulo="Roles disponibles" sinRelleno>
+      <Tarjeta sinRelleno>
         <ul className="divide-y divide-borde">
           {roles.map((rol) => (
             <li key={rol.id} className="flex items-center justify-between gap-3 px-5 py-3">
-              <div className="min-w-0">
-                <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
-                  {rol.nombre}
-                  {rol.es_sistema ? <Insignia>Base</Insignia> : <Insignia clase="bg-marca-suave text-marca">Propio</Insignia>}
-                </p>
-                <p className="truncate text-xs text-texto-suave">{rol.descripcion ?? `${rol.permisos.length} permisos`}</p>
+              <div className="flex min-w-0 items-center gap-3">
+                <IconoFila nombre="roles" />
+                <div className="min-w-0">
+                  <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
+                    {rol.nombre}
+                    {rol.es_sistema ? <Insignia>Base</Insignia> : <Insignia clase="bg-marca-suave text-marca">Propio</Insignia>}
+                  </p>
+                  <p className="truncate text-xs text-texto-suave">{rol.descripcion ?? `${rol.permisos.length} permisos`}</p>
+                </div>
               </div>
               {rol.es_sistema ? (
                 <BotonModal

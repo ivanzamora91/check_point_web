@@ -14,7 +14,7 @@ type Props = PageProps<"/empresas/[empresaId]/asistencia/jornadas/[jornadaId]">;
 export default function PaginaJornada(props: Props) {
   return (
     <div className="mx-auto max-w-5xl">
-      <Suspense fallback={<Cargando />}>
+      <Suspense fallback={<Cargando forma="detalle" encabezado />}>
         <Detalle params={props.params} />
       </Suspense>
     </div>

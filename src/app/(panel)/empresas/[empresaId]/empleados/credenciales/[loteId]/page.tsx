@@ -15,7 +15,7 @@ type Props = PageProps<"/empresas/[empresaId]/empleados/credenciales/[loteId]">;
 export default function PaginaLote(props: Props) {
   return (
     <div className="mx-auto max-w-3xl">
-      <Suspense fallback={<Cargando />}>
+      <Suspense fallback={<Cargando forma="detalle" encabezado />}>
         <Contenido params={props.params} />
       </Suspense>
     </div>
@@ -68,7 +68,7 @@ async function Contenido({ params }: { params: Props["params"] }) {
                   <strong>{formatearFechaHora(lote.fecha_expiracion)}</strong>; después las contraseñas se borran.
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  <a href={descarga("pdf")} className="inline-flex h-10 items-center rounded-md bg-marca px-4 text-sm font-semibold text-white hover:bg-marca-hover">
+                  <a href={descarga("pdf")} className="inline-flex h-10 items-center rounded-md bg-marca px-4 text-sm font-semibold text-sobre-marca hover:bg-marca-hover">
                     Tarjetas para imprimir (PDF)
                   </a>
                   <a href={descarga("excel")} className="inline-flex h-10 items-center rounded-md border border-borde px-4 text-sm hover:bg-fondo">

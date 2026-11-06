@@ -11,7 +11,7 @@ type Props = PageProps<"/empresas/[empresaId]/empleados/importar">;
 export default function PaginaImportacion(props: Props) {
   return (
     <div className="mx-auto max-w-4xl">
-      <Suspense fallback={<Cargando />}>
+      <Suspense fallback={<Cargando forma="formulario" encabezado />}>
         <Contenido params={props.params} />
       </Suspense>
     </div>

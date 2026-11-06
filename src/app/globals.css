@@ -1,35 +1,67 @@
 @import "tailwindcss";
 
+/*
+ * Kron: carbón + naranja. El contenido va sobre una cuadrícula tenue, como una hoja de tiempos;
+ * el menú lateral y el acceso son carbón.
+ */
 :root {
-  --fondo: #f5f6f8;
+  --fondo: #f2f2f0;
   --superficie: #ffffff;
-  --texto: #14181f;
-  --texto-suave: #5b6472;
-  --borde: #e2e5ea;
-  --marca: #0f6e66;
-  --marca-hover: #0b5a53;
-  --marca-suave: #e3f2f0;
+  --texto: #1e1e20;
+  --texto-suave: #6e6e73;
+  --borde: #e6e4e0;
+  /* Rellenos (botones, barras). El texto naranja usa --marca-texto para leerse sobre blanco. */
+  --marca: #f08a24;
+  --marca-hover: #e07914;
+  --marca-texto: #b4560c;
+  --marca-suave: #fdeedf;
+  --sobre-marca: #1e1e20;
+  --exito: #157347;
+  --exito-suave: #e3f4ea;
   --peligro: #b42318;
   --peligro-suave: #fdecea;
-  --aviso: #8a5a00;
-  --aviso-suave: #fff4d6;
+  --aviso: #7a5b00;
+  --aviso-suave: #fbf3cf;
+  --trama: 0.075;
+  --esqueleto: #e9e7e3;
+  --esqueleto-brillo: #f7f6f3;
+
+  /* Menú lateral y pantallas de acceso (siempre oscuros). */
+  --carbon: #1e1e20;
+  --grafito: #2a2a2d;
+  --grafito-borde: #3a3a3e;
+  --carbon-texto: #ecebe8;
+  --carbon-suave: #a3a2a0;
+  color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --fondo: #0e1116;
-    --superficie: #161b22;
-    --texto: #e6e9ee;
-    --texto-suave: #9aa4b2;
-    --borde: #2a313c;
-    --marca: #2bb3a5;
-    --marca-hover: #44c7b9;
-    --marca-suave: #12302d;
-    --peligro: #f97066;
-    --peligro-suave: #3a1714;
-    --aviso: #f5c451;
-    --aviso-suave: #33290f;
-  }
+/*
+ * Tema oscuro: lo activa data-tema="oscuro" en <html>. Un script en <head> (layout.tsx) lo pone antes de
+ * pintar según la preferencia guardada (claro, oscuro o la del sistema).
+ */
+:root[data-tema="oscuro"] {
+  color-scheme: dark;
+  --fondo: #161618;
+  --superficie: #1f1f22;
+  --texto: #ecebe8;
+  --texto-suave: #a3a2a0;
+  --borde: #303034;
+  --marca: #f08a24;
+  --marca-hover: #f59d45;
+  --marca-texto: #f6a95c;
+  --marca-suave: #3a2716;
+  --sobre-marca: #1e1e20;
+  --exito: #5fcf95;
+  --exito-suave: #14301f;
+  --peligro: #f97066;
+  --peligro-suave: #3a1714;
+  --aviso: #f2cd5c;
+  --aviso-suave: #33290f;
+  --trama: 0.06;
+  --esqueleto: #29292d;
+  --esqueleto-brillo: #36363b;
+  --carbon: #121214;
+  --grafito: #1f1f22;
 }
 
 @theme inline {
@@ -40,16 +72,130 @@
   --color-borde: var(--borde);
   --color-marca: var(--marca);
   --color-marca-hover: var(--marca-hover);
+  --color-marca-texto: var(--marca-texto);
   --color-marca-suave: var(--marca-suave);
+  --color-sobre-marca: var(--sobre-marca);
+  --color-exito: var(--exito);
+  --color-exito-suave: var(--exito-suave);
   --color-peligro: var(--peligro);
   --color-peligro-suave: var(--peligro-suave);
   --color-aviso: var(--aviso);
   --color-aviso-suave: var(--aviso-suave);
-  --font-sans: var(--font-geist-sans);
+  --color-carbon: var(--carbon);
+  --color-grafito: var(--grafito);
+  --color-grafito-borde: var(--grafito-borde);
+  --color-carbon-texto: var(--carbon-texto);
+  --color-carbon-suave: var(--carbon-suave);
+  --font-sans: var(--font-poppins);
   --font-mono: var(--font-geist-mono);
+}
+
+/*
+ * El naranja de relleno no alcanza contraste como texto sobre blanco: los textos y enlaces "text-marca"
+ * usan el tono oscuro. Va fuera de @layer para ganarle a la utilidad generada.
+ */
+.text-marca {
+  color: var(--marca-texto);
+}
+
+/* Esqueleto de carga: un brillo que recorre el bloque de izquierda a derecha. */
+.esqueleto {
+  border-radius: 0.5rem;
+  background: linear-gradient(90deg, var(--esqueleto) 0%, var(--esqueleto-brillo) 45%, var(--esqueleto) 90%);
+  background-size: 300% 100%;
+  animation: brillo-esqueleto 1.5s ease-in-out infinite;
+}
+
+/* Sobre el menú carbón. */
+.esqueleto-carbon {
+  border-radius: 0.75rem;
+  background: linear-gradient(90deg, rgb(255 255 255 / 0.06) 0%, rgb(255 255 255 / 0.12) 45%, rgb(255 255 255 / 0.06) 90%);
+  background-size: 300% 100%;
+  animation: brillo-esqueleto 1.5s ease-in-out infinite;
+}
+
+@keyframes brillo-esqueleto {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
 }
 
 body {
   background: var(--fondo);
   color: var(--texto);
+}
+
+/*
+ * Fondo del contenido: dibujos lineales muy tenues de tiempo y asistencia en dos esquinas (reloj con la
+ * franja del turno, engranes, reloj de arena, calendario) y un brillo cálido. Mismo trazo que
+ * components/ilustraciones-kron.tsx; la opacidad la controla --trama para no competir con las tarjetas.
+ */
+.fondo-panel {
+  position: relative;
+  isolation: isolate;
+  background-color: var(--fondo);
+  background-image:
+    radial-gradient(58rem 34rem at 100% 0%, rgb(240 138 36 / 0.07), transparent 65%),
+    radial-gradient(40rem 30rem at 0% 100%, rgb(240 138 36 / 0.04), transparent 65%);
+}
+
+.fondo-panel::before,
+.fondo-panel::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  opacity: var(--trama);
+}
+
+.fondo-panel::before {
+  top: 0;
+  right: 0;
+  width: 620px;
+  height: 460px;
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22620%22%20height=%22460%22%20viewBox=%220%200%20620%20460%22%3E%3Cpath%20d=%22M40%20-10C120%2090%20300%2040%20640%20170%22%20fill=%22none%22%20stroke=%22rgb(240,138,36)%22%20stroke-width=%221.2%22%20opacity=%220.90%22/%3E%3Cpath%20d=%22M58%20-10C130%20108%20306%2062%20640%20194%22%20fill=%22none%22%20stroke=%22rgb(240,138,36)%22%20stroke-width=%221.2%22%20opacity=%220.72%22/%3E%3Cpath%20d=%22M76%20-10C140%20126%20312%2084%20640%20218%22%20fill=%22none%22%20stroke=%22rgb(240,138,36)%22%20stroke-width=%221.2%22%20opacity=%220.54%22/%3E%3Cpath%20d=%22M94%20-10C150%20144%20318%20106%20640%20242%22%20fill=%22none%22%20stroke=%22rgb(240,138,36)%22%20stroke-width=%221.2%22%20opacity=%220.36%22/%3E%3Cpath%20d=%22M112%20-10C160%20162%20324%20128%20640%20266%22%20fill=%22none%22%20stroke=%22rgb(240,138,36)%22%20stroke-width=%221.2%22%20opacity=%220.18%22/%3E%3Ccircle%20cx=%22470%22%20cy=%22150%22%20r=%22170%22%20fill=%22none%22%20stroke=%22rgb(30,30,32)%22%20stroke-width=%221.3%22/%3E%3Ccircle%20cx=%22470%22%20cy=%22150%22%20r=%22152%22%20fill=%22none%22%20stroke=%22rgb(30,30,32)%22%20stroke-width=%221.3%22/%3E%3Cpath%20d=%22M470.0%2018.0L470.0%202.0M484.84%208.78L485.47%202.81M499.52%2011.1L500.77%205.23M513.88%2014.95L515.73%209.24M527.76%2020.28L530.2%2014.8M536.0%2035.68L544.0%2021.83M553.47%2035.12L556.99%2030.27M565.02%2044.47L569.03%2040.01M575.53%2054.98L579.99%2050.97M584.88%2066.53L589.73%2063.01M584.32%2084.0L598.17%2076.0M599.72%2092.24L605.2%2089.8M605.05%20106.12L610.76%20104.27M608.9%20120.48L614.77%20119.23M611.22%20135.16L617.19%20134.53M602.0%20150.0L618.0%20150.0M611.22%20164.84L617.19%20165.47M608.9%20179.52L614.77%20180.77M605.05%20193.88L610.76%20195.73M599.72%20207.76L605.2%20210.2M584.32%20216.0L598.17%20224.0M584.88%20233.47L589.73%20236.99M575.53%20245.02L579.99%20249.03M565.02%20255.53L569.03%20259.99M553.47%20264.88L556.99%20269.73M536.0%20264.32L544.0%20278.17M527.76%20279.72L530.2%20285.2M513.88%20285.05L515.73%20290.76M499.52%20288.9L500.77%20294.77M484.84%20291.22L485.47%20297.19M470.0%20282.0L470.0%20298.0M455.16%20291.22L454.53%20297.19M440.48%20288.9L439.23%20294.77M426.12%20285.05L424.27%20290.76M412.24%20279.72L409.8%20285.2M404.0%20264.32L396.0%20278.17M386.53%20264.88L383.01%20269.73M374.98%20255.53L370.97%20259.99M364.47%20245.02L360.01%20249.03M355.12%20233.47L350.27%20236.99M355.68%20216.0L341.83%20224.0M340.28%20207.76L334.8%20210.2M334.95%20193.88L329.24%20195.73M331.1%20179.52L325.23%20180.77M328.78%20164.84L322.81%20165.47M338.0%20150.0L322.0%20150.0M328.78%20135.16L322.81%20134.53M331.1%20120.48L325.23%20119.23M334.95%20106.12L329.24%20104.27M340.28%2092.24L334.8%2089.8M355.68%2084.0L341.83%2076.0M355.12%2066.53L350.27%2063.01M364.47%2054.98L360.01%2050.97M374.98%2044.47L370.97%2040.01M386.53%2035.12L383.01%2030.27M404.0%2035.68L396.0%2021.83M412.24%2020.28L409.8%2014.8M426.12%2014.95L424.27%209.24M440.48%2011.1L439.23%205.23M455.16%208.78L454.53%202.81%22%20fill=%22none%22%20stroke=%22rgb(30,30,32)%22%20stroke-width=%221.3%22/%3E%3Cpath%20d=%22M367.81%20209.0A118%20118%200%201%201%20529.0%20252.19%22%20fill=%22none%22%20stroke=%22rgb(240,138,36)%22%20stroke-width=%226%22%20stroke-linecap=%22round%22/%3E%3Cpath%20d=%22M470%20150%20408.78%20183.94M470%20150%20491.62%2048.27%22%20fill=%22none%22%20stroke=%22rgb(30,30,32)%22%20stroke-width=%224%22%20stroke-linecap=%22round%22/%3E%3Ccircle%20cx=%22470%22%20cy=%22150%22%20r=%228%22%20fill=%22none%22%20stroke=%22rgb(30,30,32)%22%20stroke-width=%221.3%22/%3E%3Cpath%20d=%22M230.0%20272.0L236.96%20256.33L248.03%20258.23L249.36%20275.33L259.0%20279.77L272.87%20269.68L281.5%20276.86L274.1%20292.33L280.23%20301.0L297.28%20299.2L301.17%20309.73L287.03%20319.43L288.0%20330.0L303.67%20336.96L301.77%20348.03L284.67%20349.36L280.23%20359.0L290.32%20372.87L283.14%20381.5L267.67%20374.1L259.0%20380.23L260.8%20397.28L250.27%20401.17L240.57%20387.03L230.0%20388.0L223.04%20403.67L211.97%20401.77L210.64%20384.67L201.0%20380.23L187.13%20390.32L178.5%20383.14L185.9%20367.67L179.77%20359.0L162.72%20360.8L158.83%20350.27L172.97%20340.57L172.0%20330.0L156.33%20323.04L158.23%20311.97L175.33%20310.64L179.77%20301.0L169.68%20287.13L176.86%20278.5L192.33%20285.9L201.0%20279.77L199.2%20262.72L209.73%20258.83L219.43%20272.97Z%22%20fill=%22none%22%20stroke=%22rgb(30,30,32)%22%20stroke-width=%221.3%22/%3E%3Ccircle%20cx=%22230%22%20cy=%22330%22%20r=%2222%22%20fill=%22none%22%20stroke=%22rgb(30,30,32)%22%20stroke-width=%221.3%22/%3E%3Cpath%20d=%22M130.0%20370.0L135.01%20360.32L142.89%20362.13L143.15%20373.04L149.28%20377.02L159.35%20372.82L164.21%20379.28L157.41%20387.8L159.54%20394.79L169.95%20398.05L169.53%20406.12L158.84%20408.27L155.98%20415.0L161.86%20424.18L156.35%20430.1L146.78%20424.87L140.26%20428.19L138.86%20439.01L130.84%20439.99L126.86%20429.84L119.74%20428.19L111.72%20435.58L104.94%20431.17L108.42%20420.84L104.02%20415.0L93.13%20415.5L90.76%20407.77L100.07%20402.09L100.46%20394.79L91.79%20388.17L94.95%20380.73L105.73%20382.37L110.72%20377.02L108.33%20366.38L115.54%20362.71L122.74%20370.89Z%22%20fill=%22none%22%20stroke=%22rgb(30,30,32)%22%20stroke-width=%221.3%22/%3E%3Ccircle%20cx=%22130%22%20cy=%22400%22%20r=%2211%22%20fill=%22none%22%20stroke=%22rgb(30,30,32)%22%20stroke-width=%221.3%22/%3E%3Cpath%20d=%22M300%2040h16M308%2032v16M150%20180h16M158%20172v16%22%20fill=%22none%22%20stroke=%22rgb(30,30,32)%22%20stroke-width=%221.3%22/%3E%3C/svg%3E");
+}
+
+.fondo-panel::after {
+  bottom: 0;
+  left: 0;
+  width: 480px;
+  height: 380px;
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22480%22%20height=%22380%22%20viewBox=%220%200%20480%20380%22%3E%3Ccircle%20cx=%2230%22%20cy=%2260%22%20r=%221.6%22%20fill=%22rgb(30,30,32)%22/%3E%3Ccircle%20cx=%2246%22%20cy=%2260%22%20r=%221.6%22%20fill=%22rgb(30,30,32)%22/%3E%3Ccircle%20cx=%2262%22%20cy=%2260%22%20r=%221.6%22%20fill=%22rgb(30,30,32)%22/%3E%3Ccircle%20cx=%2278%22%20cy=%2260%22%20r=%221.6%22%20fill=%22rgb(30,30,32)%22/%3E%3Ccircle%20cx=%2294%22%20cy=%2260%22%20r=%221.6%22%20fill=%22rgb(30,30,32)%22/%3E%3Ccircle%20cx=%22110%22%20cy=%2260%22%20r=%221.6%22%20fill=%22rgb(30,30,32)%22/%3E%3Ccircle%20cx=%22126%22%20cy=%2260%22%20r=%221.6%22%20fill=%22rgb(30,30,32)%22/%3E%3Ccircle%20cx=%2230%22%20cy=%2276%22%20r=%221.6%22%20fill=%22rgb(30,30,32)%22/%3E%3Ccircle%20cx=%2246%22%20cy=%2276%22%20r=%221.6%22%20fill=%22rgb(30,30,32)%22/%3E%3Ccircle%20cx=%2262%22%20cy=%2276%22%20r=%221.6%22%20fill=%22rgb(30,30,32)%22/%3E%3Ccircle%20cx=%2278%22%20cy=%2276%22%20r=%221.6%22%20fill=%22rgb(30,30,32)%22/%3E%3Ccircle%20cx=%2294%22%20cy=%2276%22%20r=%221.6%22%20fill=%22rgb(30,30,32)%22/%3E%3Ccircle%20cx=%22110%22%20cy=%2276%22%20r=%221.6%22%20fill=%22rgb(30,30,32)%22/%3E%3Ccircle%20cx=%22126%22%20cy=%2276%22%20r=%221.6%22%20fill=%22rgb(30,30,32)%22/%3E%3Ccircle%20cx=%2230%22%20cy=%2292%22%20r=%221.6%22%20fill=%22rgb(30,30,32)%22/%3E%3Ccircle%20cx=%2246%22%20cy=%2292%22%20r=%221.6%22%20fill=%22rgb(30,30,32)%22/%3E%3Ccircle%20cx=%2262%22%20cy=%2292%22%20r=%221.6%22%20fill=%22rgb(30,30,32)%22/%3E%3Ccircle%20cx=%2278%22%20cy=%2292%22%20r=%221.6%22%20fill=%22rgb(30,30,32)%22/%3E%3Ccircle%20cx=%2294%22%20cy=%2292%22%20r=%221.6%22%20fill=%22rgb(30,30,32)%22/%3E%3Ccircle%20cx=%22110%22%20cy=%2292%22%20r=%221.6%22%20fill=%22rgb(30,30,32)%22/%3E%3Ccircle%20cx=%22126%22%20cy=%2292%22%20r=%221.6%22%20fill=%22rgb(30,30,32)%22/%3E%3Ccircle%20cx=%2230%22%20cy=%22108%22%20r=%221.6%22%20fill=%22rgb(30,30,32)%22/%3E%3Ccircle%20cx=%2246%22%20cy=%22108%22%20r=%221.6%22%20fill=%22rgb(30,30,32)%22/%3E%3Ccircle%20cx=%2262%22%20cy=%22108%22%20r=%221.6%22%20fill=%22rgb(30,30,32)%22/%3E%3Ccircle%20cx=%2278%22%20cy=%22108%22%20r=%221.6%22%20fill=%22rgb(30,30,32)%22/%3E%3Ccircle%20cx=%2294%22%20cy=%22108%22%20r=%221.6%22%20fill=%22rgb(30,30,32)%22/%3E%3Ccircle%20cx=%22110%22%20cy=%22108%22%20r=%221.6%22%20fill=%22rgb(30,30,32)%22/%3E%3Ccircle%20cx=%22126%22%20cy=%22108%22%20r=%221.6%22%20fill=%22rgb(30,30,32)%22/%3E%3Ccircle%20cx=%2230%22%20cy=%22124%22%20r=%221.6%22%20fill=%22rgb(30,30,32)%22/%3E%3Ccircle%20cx=%2246%22%20cy=%22124%22%20r=%221.6%22%20fill=%22rgb(30,30,32)%22/%3E%3Ccircle%20cx=%2262%22%20cy=%22124%22%20r=%221.6%22%20fill=%22rgb(30,30,32)%22/%3E%3Ccircle%20cx=%2278%22%20cy=%22124%22%20r=%221.6%22%20fill=%22rgb(30,30,32)%22/%3E%3Ccircle%20cx=%2294%22%20cy=%22124%22%20r=%221.6%22%20fill=%22rgb(30,30,32)%22/%3E%3Ccircle%20cx=%22110%22%20cy=%22124%22%20r=%221.6%22%20fill=%22rgb(30,30,32)%22/%3E%3Ccircle%20cx=%22126%22%20cy=%22124%22%20r=%221.6%22%20fill=%22rgb(30,30,32)%22/%3E%3Cpath%20d=%22M40%20170h110M40%20350h110M54%20170c0%2056%2042%2064%2042%2090s-42%2034-42%2090M136%20170c0%2056-42%2064-42%2090s42%2034%2042%2090%22%20fill=%22none%22%20stroke=%22rgb(30,30,32)%22%20stroke-width=%221.3%22/%3E%3Cpath%20d=%22M68%20336c9-22%2045-22%2054%200z%22%20fill=%22rgb(240,138,36)%22%20opacity=%220.5%22/%3E%3Crect%20x=%22218%22%20y=%22160%22%20width=%22190%22%20height=%22180%22%20rx=%2214%22%20fill=%22none%22%20stroke=%22rgb(30,30,32)%22%20stroke-width=%221.3%22/%3E%3Cpath%20d=%22M218%20200h190%22%20fill=%22none%22%20stroke=%22rgb(30,30,32)%22%20stroke-width=%221.3%22/%3E%3Crect%20x=%22250%22%20y=%22148%22%20width=%2210%22%20height=%2222%22%20rx=%225%22%20fill=%22none%22%20stroke=%22rgb(30,30,32)%22%20stroke-width=%221.3%22/%3E%3Crect%20x=%22366%22%20y=%22148%22%20width=%2210%22%20height=%2222%22%20rx=%225%22%20fill=%22none%22%20stroke=%22rgb(30,30,32)%22%20stroke-width=%221.3%22/%3E%3Crect%20x=%22236%22%20y=%22214%22%20width=%2224%22%20height=%2219%22%20rx=%224%22%20fill=%22none%22%20stroke=%22rgb(30,30,32)%22%20stroke-width=%221.3%22/%3E%3Crect%20x=%22270%22%20y=%22214%22%20width=%2224%22%20height=%2219%22%20rx=%224%22%20fill=%22rgb(240,138,36)%22%20stroke=%22none%22%20opacity=%220.55%22/%3E%3Crect%20x=%22304%22%20y=%22214%22%20width=%2224%22%20height=%2219%22%20rx=%224%22%20fill=%22none%22%20stroke=%22rgb(30,30,32)%22%20stroke-width=%221.3%22/%3E%3Crect%20x=%22338%22%20y=%22214%22%20width=%2224%22%20height=%2219%22%20rx=%224%22%20fill=%22none%22%20stroke=%22rgb(30,30,32)%22%20stroke-width=%221.3%22/%3E%3Crect%20x=%22372%22%20y=%22214%22%20width=%2224%22%20height=%2219%22%20rx=%224%22%20fill=%22none%22%20stroke=%22rgb(30,30,32)%22%20stroke-width=%221.3%22/%3E%3Crect%20x=%22236%22%20y=%22244%22%20width=%2224%22%20height=%2219%22%20rx=%224%22%20fill=%22none%22%20stroke=%22rgb(30,30,32)%22%20stroke-width=%221.3%22/%3E%3Crect%20x=%22270%22%20y=%22244%22%20width=%2224%22%20height=%2219%22%20rx=%224%22%20fill=%22none%22%20stroke=%22rgb(30,30,32)%22%20stroke-width=%221.3%22/%3E%3Crect%20x=%22304%22%20y=%22244%22%20width=%2224%22%20height=%2219%22%20rx=%224%22%20fill=%22none%22%20stroke=%22rgb(30,30,32)%22%20stroke-width=%221.3%22/%3E%3Crect%20x=%22338%22%20y=%22244%22%20width=%2224%22%20height=%2219%22%20rx=%224%22%20fill=%22rgb(240,138,36)%22%20stroke=%22none%22%20opacity=%220.55%22/%3E%3Crect%20x=%22372%22%20y=%22244%22%20width=%2224%22%20height=%2219%22%20rx=%224%22%20fill=%22none%22%20stroke=%22rgb(30,30,32)%22%20stroke-width=%221.3%22/%3E%3Crect%20x=%22236%22%20y=%22274%22%20width=%2224%22%20height=%2219%22%20rx=%224%22%20fill=%22rgb(240,138,36)%22%20stroke=%22none%22%20opacity=%220.55%22/%3E%3Crect%20x=%22270%22%20y=%22274%22%20width=%2224%22%20height=%2219%22%20rx=%224%22%20fill=%22none%22%20stroke=%22rgb(30,30,32)%22%20stroke-width=%221.3%22/%3E%3Crect%20x=%22304%22%20y=%22274%22%20width=%2224%22%20height=%2219%22%20rx=%224%22%20fill=%22none%22%20stroke=%22rgb(30,30,32)%22%20stroke-width=%221.3%22/%3E%3Crect%20x=%22338%22%20y=%22274%22%20width=%2224%22%20height=%2219%22%20rx=%224%22%20fill=%22none%22%20stroke=%22rgb(30,30,32)%22%20stroke-width=%221.3%22/%3E%3Crect%20x=%22372%22%20y=%22274%22%20width=%2224%22%20height=%2219%22%20rx=%224%22%20fill=%22none%22%20stroke=%22rgb(30,30,32)%22%20stroke-width=%221.3%22/%3E%3Crect%20x=%22236%22%20y=%22304%22%20width=%2224%22%20height=%2219%22%20rx=%224%22%20fill=%22none%22%20stroke=%22rgb(30,30,32)%22%20stroke-width=%221.3%22/%3E%3Crect%20x=%22270%22%20y=%22304%22%20width=%2224%22%20height=%2219%22%20rx=%224%22%20fill=%22none%22%20stroke=%22rgb(30,30,32)%22%20stroke-width=%221.3%22/%3E%3Crect%20x=%22304%22%20y=%22304%22%20width=%2224%22%20height=%2219%22%20rx=%224%22%20fill=%22none%22%20stroke=%22rgb(30,30,32)%22%20stroke-width=%221.3%22/%3E%3Crect%20x=%22338%22%20y=%22304%22%20width=%2224%22%20height=%2219%22%20rx=%224%22%20fill=%22none%22%20stroke=%22rgb(30,30,32)%22%20stroke-width=%221.3%22/%3E%3Crect%20x=%22372%22%20y=%22304%22%20width=%2224%22%20height=%2219%22%20rx=%224%22%20fill=%22none%22%20stroke=%22rgb(30,30,32)%22%20stroke-width=%221.3%22/%3E%3Cpath%20d=%22M190%2090h16M198%2082v16M430%20110h16M438%20102v16%22%20fill=%22none%22%20stroke=%22rgb(30,30,32)%22%20stroke-width=%221.3%22/%3E%3C/svg%3E");
+}
+
+/* En oscuro los trazos se invierten a claro. */
+:root[data-tema="oscuro"] .fondo-panel::before,
+:root[data-tema="oscuro"] .fondo-panel::after {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+@media (max-width: 640px) {
+  .fondo-panel::before {
+    width: 360px;
+    height: 268px;
+    background-size: contain;
+  }
+  .fondo-panel::after {
+    display: none;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--marca);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

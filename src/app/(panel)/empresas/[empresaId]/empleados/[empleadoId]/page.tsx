@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Cargando, Dato, Insignia, Tarjeta, Vacio } from "@/components/ui";
+import { BotonModal } from "@/components/modal";
+import { Avatar, Cargando, Dato, Insignia, Tarjeta, Vacio } from "@/components/ui";
 import { obtenerUsuarioActual } from "@/lib/autenticacion";
-import { cargarCatalogos, opciones } from "@/lib/catalogos";
 import { consultarApi } from "@/lib/consultas";
 import { hoyLocal } from "@/lib/configuracion";
 import { formatearFecha } from "@/lib/formato";
@@ -17,8 +17,6 @@ import type {
   JornadaCalculada,
   PermisoLaboral,
   PoliticaEfectiva,
-  Rotacion,
-  TipoPermiso,
   Turno,
 } from "@/lib/tipos";
 import { ListaPermisos } from "../../asistencia/permisos/lista-permisos";
@@ -28,11 +26,8 @@ import { FormularioExcepcion } from "../../configuracion/calendario/formulario-e
 import { FormularioEmpleado } from "../formulario-empleado";
 import { AccesoEmpleado } from "./acceso-empleado";
 import { AsistenciaEmpleado } from "./asistencia-empleado";
-import { FormularioPermiso } from "./formulario-permiso";
 import { RostroEmpleado } from "./rostro-empleado";
-import { FormularioMovimiento } from "./formularios-movimiento";
 import { CalendarioEmpleado, HistorialTurnos, PoliticaEmpleado } from "./planeacion-empleado";
-import { CambiarTurno } from "./turno-empleado";
 
 export const metadata: Metadata = { title: "Empleado" };
 
@@ -43,7 +38,7 @@ const ETIQUETA_MOVIMIENTO = { alta: "Alta", baja: "Baja", reingreso: "Reingreso"
 export default function PaginaEmpleado(props: Props) {
   return (
     <div className="mx-auto max-w-6xl">
-      <Suspense fallback={<Cargando />}>
+      <Suspense fallback={<Cargando forma="detalle" encabezado />}>
         <Detalle params={props.params} />
       </Suspense>
     </div>
@@ -60,14 +55,7 @@ async function Detalle({ params }: { params: Props["params"] }) {
   ]);
 
   const editar = puede(usuario, empresaId, "empleados.editar");
-  const bajas = puede(usuario, empresaId, "empleados.baja");
   const credenciales = puede(usuario, empresaId, "credenciales.generar");
-  const catalogos = editar || bajas ? await cargarCatalogos(empresaId) : null;
-  const opcionesCatalogo = catalogos && {
-    departamentos: opciones(catalogos.departamentos),
-    puestos: opciones(catalogos.puestos),
-    divisiones: opciones(catalogos.divisiones),
-  };
   const enAlta = empleado.estatus === "alta";
   const asignacion = empleado.asignacion;
 
@@ -83,20 +71,17 @@ async function Detalle({ params }: { params: Props["params"] }) {
   const gestionarPermisos = puede(usuario, empresaId, "permisos_laborales.autorizar");
   const enrolar = puede(usuario, empresaId, "facial.enrolar");
 
-  const [politica, turnosEmpleado, jornadas, turnos, rotaciones, checadas, calculadas, permisos, tiposPermiso, rostro] = await Promise.all([
+  const [politica, turnosEmpleado, jornadas, turnos, checadas, calculadas, permisos, rostro] = await Promise.all([
     datos<PoliticaEfectiva>(`${rutaEmpleado}/politica-efectiva`),
     datos<AsignacionTurno[]>(`${rutaEmpleado}/turnos`, verTurnos),
     datos<Jornada[]>(`${rutaEmpleado}/calendario`, verTurnos && enAlta),
     datos<Turno[]>(`/empresas/${empresaId}/turnos`, asignarTurnos),
-    datos<Rotacion[]>(`/empresas/${empresaId}/rotaciones`, asignarTurnos),
     datos<Checada[]>(`/empresas/${empresaId}/eventos-asistencia?empleado_id=${empleado.id}`, verChecadas),
     datos<JornadaCalculada[]>(`${rutaEmpleado}/jornadas`, verChecadas),
     datos<PermisoLaboral[]>(`/empresas/${empresaId}/permisos-laborales?empleado_id=${empleado.id}`, gestionarPermisos),
-    datos<TipoPermiso[]>(`/empresas/${empresaId}/tipos-permisos`, gestionarPermisos && enAlta),
     datos<EstadoRostro>(`${rutaEmpleado}/perfil-facial`, enrolar && enAlta),
   ]);
   const hoy = hoyLocal();
-  const turnoActual = turnosEmpleado?.find((a) => a.fecha_inicio <= hoy && (a.fecha_fin === null || a.fecha_fin >= hoy));
 
   return (
     <>
@@ -104,13 +89,28 @@ async function Detalle({ params }: { params: Props["params"] }) {
         ← Empleados
       </Link>
 
-      <div className="mb-6 flex flex-wrap items-center gap-3">
-        <h1 className="text-xl font-semibold">{empleado.nombre_completo}</h1>
-        <span className="font-mono text-sm text-texto-suave">#{empleado.numero_empleado}</span>
-        {enAlta ? (
-          <Insignia clase="bg-marca-suave text-marca">Alta</Insignia>
-        ) : (
-          <Insignia clase="bg-peligro-suave text-peligro">Baja</Insignia>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-4">
+          <Avatar nombre={empleado.nombre_completo} grande apagado={!enAlta} />
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <h1 className="text-2xl font-semibold tracking-tight">{empleado.nombre_completo}</h1>
+              {enAlta ? (
+                <Insignia clase="bg-exito-suave text-exito">Alta</Insignia>
+              ) : (
+                <Insignia clase="bg-peligro-suave text-peligro">Baja</Insignia>
+              )}
+            </div>
+            <p className="mt-0.5 text-sm text-texto-suave">
+              <span className="font-mono">#{empleado.numero_empleado}</span>
+              {[asignacion?.puesto?.nombre, asignacion?.departamento?.nombre].filter(Boolean).map((t) => ` · ${t}`)}
+            </p>
+          </div>
+        </div>
+        {editar && (
+          <BotonModal etiqueta="Editar datos" titulo="Editar datos personales" descripcion={empleado.nombre_completo} variante="secundario" ancho="lg">
+            <FormularioEmpleado empresaId={empresaId} empleado={empleado} />
+          </BotonModal>
         )}
       </div>
 
@@ -121,6 +121,15 @@ async function Detalle({ params }: { params: Props["params"] }) {
               <Dato etiqueta="Departamento">{asignacion?.departamento?.nombre}</Dato>
               <Dato etiqueta="Puesto">{asignacion?.puesto?.nombre}</Dato>
               <Dato etiqueta="División">{asignacion?.division?.nombre}</Dato>
+              <Dato etiqueta="Jefe directo">
+                {empleado.jefe_directo && (
+                  <>
+                    {empleado.jefe_directo.nombre}
+                    <span className="text-texto-suave"> · {empleado.jefe_directo.origen === "asignacion" ? "asignado" : "del departamento"}</span>
+                    {!empleado.jefe_directo.tiene_usuario && <span className="block text-xs text-aviso">Sin usuario en Kron: sus aprobaciones pasan a RH</span>}
+                  </>
+                )}
+              </Dato>
               <Dato etiqueta="Desde">{formatearFecha(asignacion?.fecha_inicio)}</Dato>
               <Dato etiqueta="Fecha de alta">{formatearFecha(empleado.fecha_alta)}</Dato>
               <Dato etiqueta="Código de acceso">{empleado.codigo_acceso ?? "Sin generar"}</Dato>
@@ -130,6 +139,16 @@ async function Detalle({ params }: { params: Props["params"] }) {
                   <Dato etiqueta="Motivo de baja">{empleado.motivo_baja}</Dato>
                 </>
               )}
+            </dl>
+          </Tarjeta>
+
+          <Tarjeta titulo="Datos personales">
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
+              <Dato etiqueta="CURP">{empleado.curp && <span className="font-mono">{empleado.curp}</span>}</Dato>
+              <Dato etiqueta="RFC">{empleado.rfc && <span className="font-mono">{empleado.rfc}</span>}</Dato>
+              <Dato etiqueta="NSS">{empleado.nss && <span className="font-mono">{empleado.nss}</span>}</Dato>
+              <Dato etiqueta="Correo">{empleado.correo}</Dato>
+              <Dato etiqueta="Teléfono">{empleado.telefono}</Dato>
             </dl>
           </Tarjeta>
 
@@ -208,19 +227,6 @@ async function Detalle({ params }: { params: Props["params"] }) {
             </ul>
           </Tarjeta>
 
-          <Tarjeta titulo="Datos personales">
-            {editar ? (
-              <FormularioEmpleado empresaId={empresaId} empleado={empleado} />
-            ) : (
-              <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
-                <Dato etiqueta="CURP">{empleado.curp}</Dato>
-                <Dato etiqueta="RFC">{empleado.rfc}</Dato>
-                <Dato etiqueta="NSS">{empleado.nss}</Dato>
-                <Dato etiqueta="Correo">{empleado.correo}</Dato>
-                <Dato etiqueta="Teléfono">{empleado.telefono}</Dato>
-              </dl>
-            )}
-          </Tarjeta>
         </div>
 
         <div className="space-y-6">
@@ -241,23 +247,9 @@ async function Detalle({ params }: { params: Props["params"] }) {
                 <PoliticaEmpleado politica={politica} />
               </Tarjeta>
             )}
-            {turnos && rotaciones && (
-              <Tarjeta titulo={turnoActual ? "Cambiar turno" : "Asignar turno"}>
-                {turnos.length === 0 ? (
-                  <p className="text-sm text-texto-suave">Aún no hay turnos. Créelos en Configuración → Turnos.</p>
-                ) : (
-                  <CambiarTurno empresaId={empresaId} empleadoId={empleado.id} turnos={turnos} rotaciones={rotaciones} actual={turnoActual} />
-                )}
-              </Tarjeta>
-            )}
             {rostro && (
               <Tarjeta titulo="Reconocimiento facial">
                 <RostroEmpleado empresaId={empresaId} empleadoId={empleado.id} estado={rostro} />
-              </Tarjeta>
-            )}
-            {tiposPermiso && (
-              <Tarjeta titulo="Registrar permiso">
-                <FormularioPermiso empresaId={empresaId} empleadoId={empleado.id} tipos={tiposPermiso} />
               </Tarjeta>
             )}
             {corregirChecadas && (
@@ -273,29 +265,6 @@ async function Detalle({ params }: { params: Props["params"] }) {
             {credenciales && enAlta && (
               <Tarjeta titulo="Acceso a la app">
                 <AccesoEmpleado empresaId={empresaId} empleadoId={empleado.id} codigo={empleado.codigo_acceso ?? null} />
-              </Tarjeta>
-            )}
-            {opcionesCatalogo && enAlta && editar && (
-              <Tarjeta titulo="Cambiar asignación">
-                <FormularioMovimiento
-                  empresaId={empresaId}
-                  empleadoId={empleado.id}
-                  movimiento="asignaciones"
-                  catalogos={opcionesCatalogo}
-                  actual={asignacion}
-                />
-              </Tarjeta>
-            )}
-            {opcionesCatalogo && bajas && (
-              <Tarjeta titulo={enAlta ? "Baja" : "Reingreso"}>
-                <FormularioMovimiento
-                  empresaId={empresaId}
-                  empleadoId={empleado.id}
-                  key={empleado.estatus}
-                  movimiento={enAlta ? "baja" : "reingreso"}
-                  catalogos={opcionesCatalogo}
-                  actual={empleado.asignaciones?.[0]}
-                />
               </Tarjeta>
             )}
         </div>

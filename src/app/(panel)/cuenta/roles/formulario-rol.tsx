@@ -67,7 +67,7 @@ export function FormularioRol({ rol, catalogo }: { rol?: Rol; catalogo: Catalogo
         <button
           type="submit"
           disabled={enviando}
-          className="h-10 rounded-md bg-marca px-4 text-sm font-semibold text-white hover:bg-marca-hover disabled:opacity-70"
+          className="h-10 rounded-md bg-marca px-4 text-sm font-semibold text-sobre-marca hover:bg-marca-hover disabled:opacity-70"
         >
           {enviando ? "Guardando…" : rol ? "Guardar cambios" : "Crear rol"}
         </button>

@@ -1,8 +1,8 @@
 @AGENTS.md
 
-# Check Point Web
+# Kron Web
 
-Next.js 16 (App Router, Cache Components enabled) admin panel for the Check Point attendance SaaS. API: ../check_point_api (Laravel). Plan: ../check_point_api/docs/PLAN_DESARROLLO.md.
+Next.js 16 (App Router, Cache Components enabled) admin panel for the Kron attendance SaaS. API: ../check_point_api (Laravel). Plan: ../check_point_api/docs/PLAN_DESARROLLO.md.
 
 ## Architecture
 - BFF: the browser never sees the Sanctum token. It lives in the httpOnly cookie `cp_token`; Server Actions and Server Components call the API through `src/lib/api.ts` (`solicitarApi`), which forwards client IP/User-Agent.

@@ -5,7 +5,14 @@ import { redirect } from "next/navigation";
 import { casilla, conValores, mutarApi, numero, texto } from "@/lib/acciones";
 import { ErrorApi, solicitarApi } from "@/lib/api";
 import { tokenRequerido } from "@/lib/autenticacion";
-import type { EstadoFormulario, ResultadoImportacion, TipoCatalogo } from "@/lib/tipos";
+import type {
+  EstadoFormulario,
+  Prenomina,
+  ResultadoImportacion,
+  ResumenImportacionMicrosip,
+  RevisionImportacionMicrosip,
+  TipoCatalogo,
+} from "@/lib/tipos";
 
 const ruta = (empresaId: number, resto: string) => `/empresas/${empresaId}${resto}`;
 
@@ -27,7 +34,10 @@ export async function guardarCatalogo(
 ): Promise<EstadoFormulario> {
   const cuerpo: Record<string, unknown> = { nombre: texto(f, "nombre"), clave: texto(f, "clave") };
   if (registroId) cuerpo.activo = casilla(f, "activo");
-  if (tipo === "departamentos") cuerpo.division_id = numero(f, "division_id");
+  if (tipo === "departamentos") {
+    cuerpo.division_id = numero(f, "division_id");
+    cuerpo.jefe_empleado_id = numero(f, "jefe_empleado_id");
+  }
 
   const resultado = registroId
     ? await mutarApi("PUT", ruta(empresaId, `/${tipo}/${registroId}`), cuerpo)
@@ -138,6 +148,95 @@ export async function generarCredencialEmpleado(
   if (!resultado.ok) return resultado.estado;
   refresh();
   return { exito: true, datos: { codigo: resultado.datos.codigo_acceso, contrasena: resultado.datos.contrasena } };
+}
+
+// ── Importación desde Microsip ─────────────────────────────────────────────
+// El agente de la PC lee Microsip y sube lo leído a Kron; aquí sólo se crea la orden, se revisa y se aplica.
+
+type RespuestaMicrosip<T> = { ok: true; datos: T } | { ok: false; mensaje: string; errores?: RevisionImportacionMicrosip["errores"] };
+
+async function llamarMicrosip<T>(metodo: "GET" | "POST", resto: string): Promise<RespuestaMicrosip<T>> {
+  try {
+    return { ok: true, datos: await solicitarApi<T>(resto, { metodo, token: await tokenRequerido() }) };
+  } catch (error) {
+    if (error instanceof ErrorApi) {
+      if (error.estado === 401) redirect("/salir");
+      const cuerpo = error.cuerpo as { errores?: RevisionImportacionMicrosip["errores"] } | undefined;
+      return { ok: false, mensaje: error.message, errores: Array.isArray(cuerpo?.errores) ? cuerpo.errores : undefined };
+    }
+    throw error;
+  }
+}
+
+/** Crea la orden de importar; el código (un solo uso, 10 minutos) se pasa al agente de esta PC. */
+export async function crearImportacionMicrosip(empresaId: number) {
+  const r = await llamarMicrosip<{ data: { id: number }; codigo: string }>("POST", ruta(empresaId, "/importaciones-microsip"));
+  return r.ok ? { ok: true as const, id: r.datos.data.id, codigo: r.datos.codigo } : r;
+}
+
+export async function revisarImportacionMicrosip(empresaId: number, id: number) {
+  const r = await llamarMicrosip<{ data: RevisionImportacionMicrosip }>("GET", ruta(empresaId, `/importaciones-microsip/${id}`));
+  return r.ok ? { ok: true as const, revision: r.datos.data } : r;
+}
+
+export async function aplicarImportacionMicrosip(empresaId: number, id: number) {
+  const r = await llamarMicrosip<{ data: { resumen: ResumenImportacionMicrosip } }>("POST", ruta(empresaId, `/importaciones-microsip/${id}/aplicacion`));
+  if (!r.ok) return r;
+  refresh();
+  return { ok: true as const, resumen: r.datos.data.resumen };
+}
+
+// ── Prenómina y exportación a Microsip ─────────────────────────────────────
+// Kron arma el lote con sus datos; aquí sólo se elige la nómina, las opciones y a quién excluir.
+
+export async function obtenerPrenomina(empresaId: number, fechaInicial: string, fechaFinal: string, descontarRetardos: boolean) {
+  const consulta = new URLSearchParams({ fecha_inicial: fechaInicial, fecha_final: fechaFinal, descontar_retardos: descontarRetardos ? "1" : "0" });
+  const r = await llamarMicrosip<{ data: Prenomina }>("GET", ruta(empresaId, `/prenomina?${consulta}`));
+  return r.ok ? { ok: true as const, prenomina: r.datos.data } : r;
+}
+
+export interface OpcionesExportacion {
+  nominaId: number;
+  fechaInicial: string;
+  fechaFinal: string;
+  descontarRetardos: boolean;
+  simular: boolean;
+  capturasManuales: "error" | "omitir" | "reemplazar";
+  septimoConVacaciones: "completo" | "proporcional";
+  excluir: number[];
+}
+
+/** Crea la orden de exportar; el código (un solo uso, 10 minutos) se pasa al agente de esta PC. */
+export async function exportarPrenomina(empresaId: number, o: OpcionesExportacion) {
+  try {
+    const r = await solicitarApi<{ data: { id: number; empleados: number }; codigo: string }>(ruta(empresaId, "/prenomina/exportacion"), {
+      metodo: "POST",
+      token: await tokenRequerido(),
+      cuerpo: {
+        nomina_id: o.nominaId,
+        fecha_inicial: o.fechaInicial,
+        fecha_final: o.fechaFinal,
+        descontar_retardos: o.descontarRetardos,
+        simular: o.simular,
+        capturas_manuales: o.capturasManuales,
+        septimo_con_vacaciones: o.septimoConVacaciones,
+        excluir: o.excluir,
+      },
+    });
+    return { ok: true as const, id: r.data.id, empleados: r.data.empleados, codigo: r.codigo };
+  } catch (error) {
+    if (error instanceof ErrorApi) {
+      if (error.estado === 401) redirect("/salir");
+      return { ok: false as const, mensaje: error.message };
+    }
+    throw error;
+  }
+}
+
+/** Orden para quitar de la nómina todo lo que Kron escribió (mientras siga abierta). */
+export async function revertirExportacion(empresaId: number, nominaId: number) {
+  const r = await mutarApi<{ data: { id: number }; codigo: string }>("POST", ruta(empresaId, "/ordenes-microsip"), { tipo: "revertir", nomina_id: nominaId });
+  return r.ok ? { ok: true as const, codigo: r.datos.codigo } : { ok: false as const, mensaje: r.estado?.mensaje ?? "No se pudo crear la orden." };
 }
 
 export type EstadoImportacion = { mensaje?: string; resultado?: ResultadoImportacion; validado?: boolean } | undefined;

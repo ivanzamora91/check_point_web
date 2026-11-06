@@ -21,3 +21,21 @@ export async function consultarApi<T>(ruta: string): Promise<T> {
     throw error;
   }
 }
+
+/**
+ * GET para el portal del empleado: los errores de negocio (cuenta suspendida, sin empleado en alta…)
+ * se muestran en la página en lugar de navegar, porque su inicio también depende de estos datos.
+ */
+export async function consultarApiPropia<T>(ruta: string): Promise<{ ok: true; datos: T } | { ok: false; mensaje: string }> {
+  const token = await tokenRequerido();
+
+  try {
+    return { ok: true, datos: await solicitarApi<T>(ruta, { token }) };
+  } catch (error) {
+    if (error instanceof ErrorApi) {
+      if (error.estado === 401) redirect("/salir");
+      return { ok: false, mensaje: error.message };
+    }
+    throw error;
+  }
+}

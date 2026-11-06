@@ -21,6 +21,29 @@ export interface Usuario {
   cuenta: { id: number; nombre: string; estatus: EstatusCuenta } | null;
   permisos: string[];
   empresas: EmpresaAcceso[];
+  /** Modo soporte del administrador del sistema: cuenta que consulta (sólo lectura) y hasta cuándo. */
+  soporte?: { cuenta: { id: number; nombre: string }; motivo: string; fecha_vencimiento: string } | null;
+  /** Sólo para usuarios tipo empleado. */
+  empleado?: {
+    id: number;
+    empresa_id: number;
+    numero_empleado: string;
+    nombre_completo: string;
+    departamento: string | null;
+    puesto: string | null;
+  } | null;
+}
+
+/** Sesión de soporte de la plataforma sobre una cuenta (GET /sistema/cuentas/{id}/soporte). */
+export interface SesionSoporte {
+  id: number;
+  usuario: string | null;
+  motivo: string;
+  fecha_inicio: string;
+  fecha_vencimiento: string;
+  fecha_cierre: string | null;
+  vigente: boolean;
+  consultas: number;
 }
 
 /** Estado que regresan las Server Actions de formularios. */
@@ -117,8 +140,19 @@ export interface Catalogo {
   activo: boolean;
   division_id?: number | null;
   division?: { id: number; nombre: string } | null;
+  /** Departamentos: jefe de todos sus empleados (salvo los que tengan uno propio). */
+  jefe_empleado_id?: number | null;
+  jefe?: { id: number; numero_empleado: string; nombre: string; tiene_usuario: boolean } | null;
   /** Empleados que hoy lo tienen asignado. */
   empleados?: number;
+}
+
+/** Empleado en alta para elegir jefe. */
+export interface OpcionEmpleado {
+  id: number;
+  numero_empleado: string;
+  nombre: string;
+  tiene_usuario: boolean;
 }
 
 export type TipoCatalogo = "divisiones" | "departamentos" | "puestos";
@@ -135,6 +169,14 @@ export interface Asignacion {
 }
 
 export interface Empleado {
+  /** Sólo en el expediente: quien aprueba sus vacaciones (el de su asignación o el de su departamento). */
+  jefe_directo?: {
+    id: number;
+    numero_empleado: string;
+    nombre: string;
+    origen: "asignacion" | "departamento";
+    tiene_usuario: boolean;
+  } | null;
   id: number;
   empresa_id: number;
   numero_empleado: string;
@@ -154,6 +196,8 @@ export interface Empleado {
   codigo_acceso?: string | null;
   asignacion?: Asignacion | null;
   asignaciones?: Asignacion[];
+  /** Turno fijo o rotación vigente (sólo en el listado). */
+  turno?: AsignacionTurno | null;
   movimientos?: { tipo: "alta" | "baja" | "reingreso"; fecha: string; motivo: string | null; usuario: string | null }[];
 }
 
@@ -514,6 +558,8 @@ export interface SolicitudTiempoExtra {
   minuto_solicitado: number;
   minuto_aprobado: number | null;
   motivo: string;
+  /** Lo decidió el autorizador sin que nadie lo justificara. */
+  es_directa: boolean;
   estatus: EstatusTiempoExtra;
   solicitado_por: string | null;
   revisado_por: string | null;
@@ -531,6 +577,209 @@ export interface Kiosco {
   codigo_vigente_hasta: string | null;
   fecha_vinculacion: string | null;
   fecha_ultimo_uso: string | null;
+}
+
+/** Agente de Microsip instalado en una PC de RH (plan, sección 13). */
+export interface AgenteMicrosip {
+  id: number;
+  nombre: string;
+  nombre_equipo: string | null;
+  version: string | null;
+  activo: boolean;
+  vinculado: boolean;
+  en_linea: boolean;
+  codigo_vigente_hasta: string | null;
+  fecha_vinculacion: string | null;
+  fecha_ultimo_uso: string | null;
+}
+
+/** Revisión previa de una importación desde Microsip (plan, sección 13.2). */
+export interface ResumenImportacionMicrosip {
+  empleados_microsip: number;
+  nuevos: number;
+  actualizados: number;
+  sin_cambios: number;
+  bajas: number;
+  por_revisar: number;
+  sin_microsip: number;
+  departamentos_nuevos: number;
+  puestos_nuevos: number;
+  avisos: number;
+  errores: number;
+}
+
+interface RenglonMicrosip {
+  clave: string;
+  numero: string;
+  nombre: string;
+}
+
+export interface RevisionImportacionMicrosip {
+  id: number;
+  aplicada: boolean;
+  fecha_aplicacion?: string;
+  vigente_hasta?: string;
+  resumen: ResumenImportacionMicrosip | null;
+  nuevos?: (RenglonMicrosip & { fecha_alta: string; departamento: string | null; puesto: string | null })[];
+  cambios?: (RenglonMicrosip & {
+    empleado_id: number;
+    ligado_por_numero: boolean;
+    campos: { campo: string; actual: string | null; nuevo: string | null }[];
+  })[];
+  bajas?: (RenglonMicrosip & { empleado_id: number; fecha_baja: string; causa: string | null })[];
+  por_revisar?: (RenglonMicrosip & { empleado_id: number; motivo: string })[];
+  sin_microsip?: { empleado_id: number; numero: string; nombre: string }[];
+  catalogos_nuevos?: { departamentos: string[]; puestos: string[] };
+  avisos?: (RenglonMicrosip & { campo: string; mensaje: string })[];
+  errores?: (RenglonMicrosip & { campo: string; mensaje: string })[];
+}
+
+/** Prenómina de un periodo, calculada por Kron para exportar a Microsip (plan, sección 13.3). */
+export interface RenglonPrenomina {
+  empleado_id: number;
+  clave_externa: string | null;
+  numero: string;
+  nombre: string;
+  departamento: string | null;
+  faltas: { dias: number; minutos: number } | null;
+  horas_extra: { minutos: number; dias: number } | null;
+  vacaciones: { fecha_inicial: string; fecha_final: string; dias: number }[];
+  avisos: string[];
+  exportable: boolean;
+}
+
+export interface Prenomina {
+  periodo: { fecha_inicial: string; fecha_final: string; descontar_retardos: boolean };
+  avisos: string[];
+  empleados: RenglonPrenomina[];
+  resumen: {
+    empleados: number;
+    exportables: number;
+    con_faltas: number;
+    con_horas_extra: number;
+    con_vacaciones: number;
+    no_exportables: number;
+    con_avisos: number;
+  };
+}
+
+/** Día con extra calculado que nadie ha autorizado ni rechazado (bandeja del autorizador). */
+export interface ExtraPorAutorizar {
+  jornada_id: number;
+  fecha: string;
+  tipo_dia: string;
+  empleado: { id: number; numero_empleado: string; nombre: string; departamento: string | null };
+  entrada_programada: string | null;
+  salida_programada: string | null;
+  entrada_real: string | null;
+  salida_real: string | null;
+  minuto_extra_calculado: number;
+  justificacion: { solicitud_id: number; motivo: string; minuto_solicitado: number; solicitado_por: string | null } | null;
+}
+
+// ── Vacaciones (plan, sección 14) ──────────────────────────────────────────
+
+export type PasoVacaciones = "jefe_directo" | "recursos_humanos";
+export type EstatusVacaciones = "pendiente" | "autorizado" | "rechazado" | "cancelado";
+
+export interface PoliticaVacaciones {
+  activo: boolean;
+  tabla_dias: { desde: number; hasta: number; dias: number }[];
+  meses_caducidad: number | null;
+  dias_anticipacion: number;
+  dias_maximo_solicitud: number | null;
+  pasos: PasoVacaciones[];
+  envio_microsip: "ninguno" | "prenomina" | "documento";
+  fecha_corte: string | null;
+  tabla_lft: { desde: number; hasta: number; dias: number }[];
+}
+
+export interface PeriodoVacaciones {
+  id: number;
+  aniversario: number;
+  fecha_inicial: string;
+  fecha_caducidad: string | null;
+  otorgado: number;
+  ajustes: number;
+  tomado: number;
+  restante: number;
+  caducado: boolean;
+  origen: "kron" | "carga";
+}
+
+export interface SaldoVacaciones {
+  periodos: PeriodoVacaciones[];
+  otorgado: number;
+  tomado: number;
+  comprometido: number;
+  disponible: number;
+}
+
+export interface SolicitudVacaciones {
+  id: number;
+  empleado?: { id: number; numero_empleado: string; nombre: string; departamento: string | null };
+  fecha_inicio: string;
+  fecha_fin: string;
+  dias: number;
+  estatus: EstatusVacaciones;
+  motivo: string | null;
+  comentario: string | null;
+  paso_actual: number | null;
+  estatus_microsip: "por_registrar" | "registrado" | "error" | "por_cancelar" | "cancelado" | null;
+  documento_microsip: string | null;
+  mensaje_microsip: string | null;
+  pasos: {
+    paso: number;
+    tipo: PasoVacaciones;
+    estatus: "pendiente" | "aprobado" | "rechazado" | "omitido";
+    aprobador: string | null;
+    resuelto_por: string | null;
+    fecha_resolucion: string | null;
+    comentario: string | null;
+  }[];
+  solicitado_por: string | null;
+  fecha_creacion: string | null;
+  puede_resolver: boolean;
+}
+
+export interface SaldoEmpleadoVacaciones {
+  empleado: { id: number; numero_empleado: string; nombre: string; departamento: string | null; fecha_alta: string };
+  otorgado: number;
+  tomado: number;
+  comprometido: number;
+  disponible: number;
+  periodos: number;
+}
+
+/** Revisión de la carga del saldo desde Microsip (aniversarios con lo usado). */
+export interface RevisionSaldosMicrosip {
+  id: number;
+  aplicada: boolean;
+  vigente_hasta?: string;
+  resumen: { empleados: number; aniversarios: number; nuevos: number; actualizados: number; sin_cambios: number } | null;
+  empleados?: {
+    empleado_id: number;
+    numero: string;
+    nombre: string;
+    disponible_microsip: number;
+    periodos: {
+      aniversario: number;
+      fecha_inicial: string;
+      dias: number;
+      usados: number;
+      restante: number;
+      fecha_caducidad: string | null;
+      accion: "nuevo" | "actualiza" | "igual";
+      kron: { dias: number; tomado_previo: number } | null;
+    }[];
+  }[];
+  avisos?: string[];
+}
+
+export interface ResultadoCargaVacaciones {
+  validas: number;
+  errores: { fila: number; campo: string; mensaje: string }[];
+  cargados?: number;
 }
 
 export interface EstadoRostro {
@@ -584,4 +833,67 @@ export interface ResultadoReporte {
   filas: Record<string, string | number | null>[];
   truncado: boolean;
   periodo: { desde: string; hasta: string };
+}
+
+// ── Portal del empleado (/mi/*) ────────────────────────────────────────────
+
+/** Checada propia del empleado (GET /mi/checadas y los eventos de /mi/asistencia). */
+export interface ChecadaPropia {
+  id: number;
+  tipo: TipoChecada;
+  metodo: string;
+  origen: string;
+  fecha_hora: string;
+  es_fuera_linea: boolean;
+  ubicacion: { id: number; nombre: string } | null;
+  estatus: EstatusChecada;
+  codigo_motivo: string | null;
+  motivo: string | null;
+}
+
+/** Jornada de hoy del empleado y sus checadas (GET /mi/asistencia). */
+export interface EstadoAsistencia {
+  estado: "sin_entrada" | "trabajando" | "en_comida" | "jornada_terminada";
+  siguientes: TipoChecada[];
+  hora_servidor: string;
+  jornada: {
+    fecha: string;
+    tipo: "laboral" | "descanso" | "festivo" | "sin_turno";
+    detalle: string | null;
+    turno: { id: number; nombre: string } | null;
+    entrada: string | null;
+    salida: string | null;
+    cruza_medianoche: boolean;
+  };
+  /** Lo que su política le permite hoy (los métodos incluyen "kiosco", que no aplica fuera del kiosco). */
+  politica: {
+    metodos: string[];
+    restringe_ubicacion: boolean;
+    precision_maxima_metro: number;
+    modalidad_comida: string;
+    requiere_prueba_vida: boolean;
+  };
+  eventos: ChecadaPropia[];
+  /** ¿Tiene su rostro registrado? Sin él no puede usar los métodos faciales. */
+  perfil_facial: boolean;
+}
+
+/** Día con tiempo extra calculado y su solicitud (GET /mi/tiempo-extra). */
+export interface DiaTiempoExtra {
+  jornada_id: number;
+  fecha: string;
+  entrada_real: string | null;
+  salida_real: string | null;
+  minuto_extra_calculado: number;
+  minuto_extra_autorizado: number | null;
+  solicitud: {
+    id: number;
+    minuto_solicitado: number;
+    minuto_aprobado: number | null;
+    motivo: string;
+    es_directa: boolean;
+    estatus: EstatusTiempoExtra;
+    revisado_por: string | null;
+    comentario: string | null;
+  } | null;
 }

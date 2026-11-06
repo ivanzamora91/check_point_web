@@ -5,12 +5,13 @@ import { Cargando, EncabezadoPagina, EnlaceBoton, Tarjeta, Vacio } from "@/compo
 import { obtenerUsuarioActual, tieneAccesoTotal } from "@/lib/autenticacion";
 import { consultarApi } from "@/lib/consultas";
 import type { TableroCuenta, Usuario } from "@/lib/tipos";
+import { InicioEmpleado } from "./inicio-empleado";
 import { ResumenSuscripcion, type EstadoSuscripcion } from "./resumen-suscripcion";
 import { TableroSistema } from "./tablero-sistema";
 
 export default function PaginaInicio() {
   return (
-    <Suspense fallback={<Cargando />}>
+    <Suspense fallback={<Cargando forma="tablero" encabezado />}>
       <Inicio />
     </Suspense>
   );
@@ -21,6 +22,7 @@ async function Inicio() {
 
   if (usuario.tipo === "sistema") return <TableroSistema />;
   if (usuario.tipo === "cuenta") return <InicioCuenta usuario={usuario} />;
+  if (usuario.tipo === "empleado") return <InicioEmpleado usuario={usuario} />;
 
   return <ListaEmpresas usuario={usuario} />;
 }

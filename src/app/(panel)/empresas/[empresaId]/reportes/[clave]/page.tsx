@@ -16,7 +16,7 @@ type Props = PageProps<"/empresas/[empresaId]/reportes/[clave]">;
 export default function PaginaReporte(props: Props) {
   return (
     <div className="mx-auto max-w-7xl">
-      <Suspense fallback={<Cargando />}>
+      <Suspense fallback={<Cargando encabezado />}>
         <Contenido params={props.params} searchParams={props.searchParams} />
       </Suspense>
     </div>
