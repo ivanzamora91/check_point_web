@@ -12,8 +12,9 @@ export const NOMBRE_PASO: Record<PasoVacaciones, string> = {
   recursos_humanos: "Recursos Humanos",
 };
 
-/** "3 días", "1 día", "2.5 días". */
-export function dias(n: number): string {
+/** "3 días", "1 día", "2.5 días"; "—" si no hay dato (p. ej. solicitudes anteriores a activar el módulo). */
+export function dias(n: number | null | undefined): string {
+  if (n == null || !Number.isFinite(n)) return "—";
   const texto = Number.isInteger(n) ? String(n) : n.toFixed(1);
   return `${texto} ${n === 1 ? "día" : "días"}`;
 }

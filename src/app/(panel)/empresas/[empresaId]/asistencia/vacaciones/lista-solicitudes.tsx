@@ -39,7 +39,7 @@ export function ListaSolicitudes({
                 {formatearFecha(s.fecha_inicio)}
                 {s.fecha_fin !== s.fecha_inicio && ` al ${formatearFecha(s.fecha_fin)}`}
               </span>
-              <span className="text-texto-suave">{dias(s.dias)} hábiles</span>
+              {s.dias != null && <span className="text-texto-suave">{dias(s.dias)} hábiles</span>}
               <Insignia clase={ESTATUS_VACACIONES[s.estatus].clase}>{ESTATUS_VACACIONES[s.estatus].etiqueta}</Insignia>
               {s.estatus_microsip && <Insignia clase={MICROSIP[s.estatus_microsip].clase}>{MICROSIP[s.estatus_microsip].etiqueta}</Insignia>}
             </p>
@@ -66,6 +66,11 @@ export function ListaSolicitudes({
               ))}
             </ol>
             {quienFalta(s) && <p className="text-xs text-aviso">{quienFalta(s)}</p>}
+            {s.estatus === "pendiente" && s.pasos.length === 0 && (
+              <p className="text-xs text-aviso">
+                Se pidió antes de activar el control de vacaciones y no tiene pasos de aprobación: cancélela y regístrela de nuevo.
+              </p>
+            )}
             {s.comentario && s.estatus !== "pendiente" && <p className="text-xs">{s.comentario}</p>}
           </div>
           <div className="flex flex-col items-end gap-2">

@@ -720,7 +720,8 @@ export interface SolicitudVacaciones {
   empleado?: { id: number; numero_empleado: string; nombre: string; departamento: string | null };
   fecha_inicio: string;
   fecha_fin: string;
-  dias: number;
+  /** La API los calcula aun para las solicitudes anteriores al módulo; null sólo por compatibilidad. */
+  dias: number | null;
   estatus: EstatusVacaciones;
   motivo: string | null;
   comentario: string | null;
